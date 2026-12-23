@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#1f4e5f">
 <title>درب - الإيرادات والمصروفات</title>
 <style>
 :root{--ink:#1d2b32;--mute:#5b6b73;--line:#d5dbdf;--bg:#f3f6f7;--card:#fff;--brand:#1f4e5f;--brand-soft:#e3edf0;
@@ -163,6 +164,109 @@ dialog.wide{width:min(820px,96vw)}
 .gate ul{max-height:240px;overflow:auto;margin:0 0 16px;padding-inline-start:20px}
 #toast{position:fixed;inset:auto auto 24px 24px;margin:0;border:0;border-radius:8px;padding:12px 18px;background:#1d2b32;color:#fff;max-width:420px}
 #toast.bad{background:#a3271a}
+.acts{display:contents}
+
+/* ================= الموبايل ================= */
+@media (max-height:480px){.screen{overflow:auto}}
+@media (max-width:700px){
+html,body{height:100dvh}
+button{min-height:42px;padding:6px 12px}
+input[type=text],input[type=search],select,.gate .field input{font-size:16px;min-height:44px}
+body:has(#nav:not([hidden])){padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+
+header{gap:0 8px;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top))}
+header h1{margin:0;margin-inline-end:auto}
+header .ghost{min-height:36px;padding:3px 10px;font-size:14px}
+#status{order:1;flex:1 0 62%;justify-content:center;margin:6px 0 0;min-width:0;min-height:30px}
+#status+button,#syncBtn{order:2;margin:6px 0 0}
+#status:empty{display:none}
+nav{position:fixed;inset:auto 0 0 0;z-index:3;background:var(--brand);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px #1d2b3230}
+nav[hidden]{display:none}
+nav button,nav button:has(>.ic){flex:1;flex-direction:column;gap:3px;min-width:0;min-height:58px;padding:6px 2px;font-size:13px;border-bottom:0;border-top:3px solid transparent}
+nav button .ic{width:18px;height:18px}
+nav button[aria-current=page]{border-top-color:#fff;background:#2b6073}
+
+.screen{padding:10px 12px;gap:8px}
+/* شاشات القوائم */
+.screen.list{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto 1fr auto;padding-bottom:0}
+.list>.bar{display:contents}
+.list .sep,.list .walk,.list .pos{display:none}
+.list .add{grid-area:1/1}.list .search{grid-area:1/2/auto/4;max-width:none}
+.list .tot{grid-area:2/1/auto/4;margin:0;text-align:center;padding:5px 8px}
+.list.has-f .tot{grid-column-end:3}
+.list .wipe{display:none}.list.has-f .wipe{display:inline-flex;grid-area:2/3}
+.list .grid{grid-area:3/1/auto/4;margin:0 -12px;border-width:1px 0 0;min-height:0}
+.list .acts{display:none}
+.list.has-sel .acts{display:flex;grid-area:4/1/auto/4;margin:-8px -12px 0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 10px #1d2b3218;padding:4px}
+.acts button{flex:1;min-width:0;flex-direction:column;gap:2px!important;border:0;padding:6px 2px;font-size:13px;white-space:normal;line-height:1.3}
+
+.grid table,.grid tbody{display:block}
+.grid thead{display:block;position:sticky;top:0;z-index:1;background:var(--brand-soft);border-bottom:1px solid var(--line)}
+.grid thead tr{display:flex;overflow-x:auto;gap:6px;padding:6px 12px;scrollbar-width:none}
+.grid th{position:static;flex:none;width:auto!important;min-width:0!important;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.grid th.chk{background:none;border:0}
+.th .sort{min-height:36px;padding:4px 12px;padding-inline-end:2px;font-weight:400;font-size:14px}
+.th .fun{min-height:36px;padding:4px 12px 4px 8px}
+.grid th[aria-sort]{border-color:var(--brand)}.grid th[aria-sort] .sort{font-weight:600}
+.grid tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;padding:11px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.grid tbody tr::after{content:'';order:2;flex-basis:100%;height:0}
+.grid tbody td{padding:0;border:0;order:4;font-size:14px}
+.grid tbody td.chk{order:0;width:auto;min-width:0;align-self:center;margin:-8px -10px -8px -4px}
+.grid tbody td.chk label{padding:12px}
+.grid td.m-title{order:1;flex:1 1 40%;font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.grid td.m-sum{order:1;font-weight:700;font-size:16px}
+.r-in td.m-sum{color:var(--in)}.r-out td.m-sum{color:var(--out)}
+.grid td.m-note{order:3;flex:1 0 100%;overflow-wrap:anywhere}
+.grid td.m-hide,.grid td.nil{display:none}
+.grid td.m-meta::before{content:attr(data-l) ': ';color:var(--mute)}
+.grid td .open{min-height:34px;padding:4px 8px;margin:-4px 0}
+.chk input{width:20px;height:20px}
+.empty{padding:32px 16px}
+
+/* الجداول الصغيرة: كل صف كارت بثلاث خانات */
+.tbl,.tbl tbody{display:block}.tbl thead{display:none}
+.tbl tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;padding:11px 14px;border-top:1px solid var(--line)}
+.tbl td,.home .tbl td{padding:0!important;border:0!important;min-width:0;overflow-wrap:anywhere}
+.tbl td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:400}
+.tbl td.w{grid-column:1/-1;order:-1;font-weight:600}.tbl td.w:empty{display:none}
+.tbl td>.ref,.facts .ref,.body .num+.ref,.ref{min-width:44px;min-height:34px;padding:2px 8px;margin:3px 0 0;background:var(--brand-soft)}
+.grid td .ref{margin:0}
+.box{max-height:55dvh}.box input{width:22px;height:22px}
+
+/* الرئيسية والتقرير */
+.home>.bar:first-child{display:grid;grid-template-columns:1fr 1fr}
+.home>.bar:first-child .lbl{display:none}.home>.bar:first-child .hint{grid-column:1/-1;text-align:center}
+.home>.bar:nth-child(2),.period .bar{flex-wrap:nowrap;overflow-x:auto;flex:none;margin:0 -12px;padding:2px 12px;scrollbar-width:none}
+.home>.bar:nth-child(2) .lbl{display:none}
+.chip,.period .bar button{flex:none;min-height:38px;justify-content:center}
+.two,.home .two{grid-template-columns:minmax(0,1fr)}
+.home .cap{padding:10px 14px}
+.period{display:grid;grid-template-columns:1fr 1fr;gap:10px}.period .field{width:auto;min-width:0}.period>.bar{grid-column:1/-1}
+.sum{display:block}.sum div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 14px;border:0;border-bottom:1px solid var(--line)}
+.sum b{font-size:20px}
+
+/* النوافذ بملء الشاشة */
+dialog,dialog.wide{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}
+dialog form{height:100%;display:flex;flex-direction:column}
+dialog h2{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));font-size:17px}
+dialog .body{flex:1;min-height:0;overflow:auto;padding:14px 16px;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content}
+dialog .foot{padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap}
+dialog .foot button{flex:1 1 auto;min-height:46px;padding:6px 10px}
+.seg label{padding:10px 7px}.seg input{width:18px;height:18px;margin:0;align-self:center}
+.date button{min-width:48px;justify-content:center}
+.options li{padding:12px 10px}
+.facts{grid-template-columns:1fr 1fr}
+.days label{padding:8px 0}.days input{width:20px;height:20px}
+.ops{max-height:none}
+.gate{margin:16px 12px;padding:20px 18px}.gate .bar button{flex:1}
+#toast{inset:auto 12px calc(72px + env(safe-area-inset-bottom)) 12px;max-width:none}
+
+/* الفلتر بيطلع من تحت */
+.pop{inset:auto 0 0 0!important;width:auto;max-height:75dvh;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -8px 30px #1d2b3250;padding-bottom:env(safe-area-inset-bottom)}
+.pop label{padding:9px 0}.pop input[type=checkbox]{width:20px;height:20px;margin:0}
+.pop .foot button{flex:1;min-height:44px}
+.node>button{width:40px;height:40px;font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -226,6 +330,10 @@ const ICONS = {
   'بيانات الربط': CHAIN, 'تفاصيل': 'M2 4h12M2 8h12M2 12h7', 'ارفع دلوقتي': 'M8 11V2.5M4.5 6L8 2.5 11.5 6M2.5 14h11', 'مسح القائمة': CLEAR, 'استخدم هنا': CHECK
 };
 const $ = id => document.getElementById(id);
+/* الموبايل: اللمس بيفتح السجل، ومن غير فتح لوحة المفاتيح مع كل نافذة */
+const phone = matchMedia('(max-width:700px)');
+const opens = fn => ({ onclick: e => { if (phone.matches && !e.target.closest('a,button,input,label')) fn(); }, ondblclick: () => { if (!phone.matches) fn(); } });
+const lead = el => { if (!phone.matches) el.focus(); };
 function svg(d, fill) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('width', 14); s.setAttribute('height', 14); s.setAttribute('aria-hidden', 'true');
@@ -815,7 +923,7 @@ function makeCombo(id, disabled, o = {}) {
     list.replaceChildren(...shown.map((n, i) => h('li', { role: 'option', id: `${id}-o${i}`, onclick: () => pick(n), onmousemove: () => { if (active !== i) light(i); } }, n)));
     if (!shown.length) list.append(h('li', { class: 'none' }, !names.length ? none : q.includes('*') ? 'مفيش اسم بالشكل ده' : 'مفيش كلمة بتبدأ بكده. جرب النجمة: *' + q));
     list.hidden = false; input.setAttribute('aria-expanded', 'true');
-    place(); input.closest('dialog')?.addEventListener('scroll', place);
+    place(); input.closest('dialog')?.addEventListener('scroll', place, true);
     light(shown.length ? Math.max(0, q ? 0 : shown.indexOf(val)) : -1);
   };
   // القائمة بتتفتح فوق النافذة، ولأعلى لو المساحة تحت مش كفاية
@@ -838,7 +946,7 @@ function makeCombo(id, disabled, o = {}) {
     else if (e.key === 'Tab' && isOpen && typed && input.value.trim() && active >= 0) pick(shown[active]);
     else if (e.key === 'Escape' && isOpen) { e.preventDefault(); e.stopPropagation(); close(); }
   });
-  addEventListener('resize', function f() { input.isConnected ? close() : removeEventListener('resize', f); });
+  addEventListener('resize', function f() { input.isConnected ? place() : removeEventListener('resize', f); });
   return { input, box, focus: () => input.focus(), get value() { return val; },
     set(list, want) { names = list; pick(names.includes(want) ? want : ''); input.placeholder = names.length ? 'اختار أو اكتب للبحث، مثال: *جزء من الكلمة' : none; } };
 }
@@ -849,7 +957,8 @@ let popup = null;
 function closePopup() { popup?.remove(); popup = null; }
 document.addEventListener('pointerdown', e => { if (popup && !popup.contains(e.target)) closePopup(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
-addEventListener('resize', closePopup);
+let wide0 = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== wide0) closePopup(); wide0 = innerWidth; }); // ظهور لوحة المفاتيح بيغير الطول بس
 
 class Grid {
   constructor(o) {
@@ -858,16 +967,16 @@ class Grid {
     const b = (t, fn, cls) => h('button', { onclick: fn, class: cls }, t);
     this.btn = { view: b('عرض', () => this.onView(this.current())), edit: b('تعديل', () => this.onEdit(this.current())),
       link: this.onLink && b('جدولة', () => this.onLink(this.current())), copy: this.onCopy && b('تكرار', () => this.onCopy(this.current())), del: b('حذف', () => this.onDelete(this.checked.size ? this.list.filter(r => this.checked.has(r[this.id])) : [this.current()])),
-      first: b('أول', () => this.go(0)), prev: b('السابق', () => this.go(this.index() - 1)), next: b('التالي', () => this.go(this.index() + 1)), last: b('آخر', () => this.go(Infinity)) };
+      first: b('أول', () => this.go(0), 'walk'), prev: b('السابق', () => this.go(this.index() - 1), 'walk'), next: b('التالي', () => this.go(this.index() + 1), 'walk'), last: b('آخر', () => this.go(Infinity), 'walk') };
     this.pos = h('span', { class: 'badge pos' }); this.tot = h('span', { class: 'badge tot' });
     let timer;
     this.search = h('input', { type: 'search', class: 'search', placeholder: 'بحث في كل الأعمدة', 'aria-label': 'بحث في كل الأعمدة',
       oninput: () => { clearTimeout(timer); timer = setTimeout(() => { this.q = norm(this.search.value.trim()); this.reset(); }, 250); } });
     this.wrap = h('div', { class: 'grid', tabindex: '0', onscroll: closePopup });
     const { view, edit, copy, link, del, first, prev, next, last } = this.btn;
-    this.el = h('section', { class: 'screen' },
-      h('div', { class: 'bar' }, b('إضافة', () => this.onAdd(), 'main'), view, edit, copy, link, del, h('span', { class: 'sep' }), first, prev, next, last, this.pos, this.tot),
-      h('div', { class: 'bar' }, this.search, b('مسح الفلاتر', () => { clearTimeout(timer); this.q = this.search.value = ''; this.filters = {}; this.reset(); })),
+    this.el = h('section', { class: 'screen list' },
+      h('div', { class: 'bar' }, b('إضافة', () => this.onAdd(), 'main add'), h('span', { class: 'acts' }, view, edit, copy, link, del), h('span', { class: 'sep' }), first, prev, next, last, this.pos, this.tot),
+      h('div', { class: 'bar' }, this.search, b('مسح الفلاتر', () => { clearTimeout(timer); this.q = this.search.value = ''; this.filters = {}; this.reset(); }, 'wipe')),
       this.wrap);
   }
   show(c, r) { const v = r[c.key]; return c.type === 'money' ? money(v) : c.type === 'date' || c.type === 'stamp' ? showDate(v) : String(v); }
@@ -895,6 +1004,7 @@ class Grid {
     [...this.body.children].forEach((tr, n) => tr.setAttribute('aria-selected', n === i));
     const none = i < 0, b = this.btn;
     b.view.disabled = b.edit.disabled = none;
+    this.el.classList.toggle('has-sel', !none || this.checked.size > 0); this.el.classList.toggle('has-f', !!this.q || Object.keys(this.filters).length > 0);
     for (const x of [b.copy, b.link]) if (x) x.disabled = none;
     b.del.disabled = none && !this.checked.size;
     b.del.lastChild.data = this.checked.size ? `حذف المحدد (${this.checked.size})` : 'حذف';
@@ -921,22 +1031,27 @@ class Grid {
     const toggle = (list, on) => { for (const r of list) on ? this.checked.add(r[this.id]) : this.checked.delete(r[this.id]); this.mark(); };
     const tick = (label, fn) => h('input', { type: 'checkbox', 'aria-label': label, onchange: e => fn(e.target.checked) });
     this.all = this.multi ? tick('تحديد كل المعروض', on => toggle(shown, on)) : null;
-    const top = this.wrap.scrollTop;
+    const top = this.wrap.scrollTop, side = this.wrap.querySelector('thead tr')?.scrollLeft || 0;
     const head = h('tr', {}, this.multi && h('th', { class: 'chk' }, h('label', { title: 'تحديد كل المعروض' }, this.all)), this.columns.map(c => h('th', { style: c.w ? `width:${c.w}px;min-width:${c.w}px` : c.min ? `min-width:${c.min}px` : null, 'aria-sort': key === c.key ? (dir > 0 ? 'ascending' : 'descending') : null },
       h('div', { class: 'th' },
         h('button', { class: 'sort', onclick: () => { this.sort = { key: c.key, dir: key === c.key ? -dir : 1 }; this.reset(); } }, c.label, key === c.key && h('i', {}, dir > 0 ? '▲' : '▼')),
         h('button', { class: 'fun' + (this.filters[c.key] ? ' on' : ''), 'aria-label': 'فلترة ' + c.label, onclick: e => this.openFilter(c, e.currentTarget) }, svg(FUNNEL, true))))));
+    const view = r => opens(() => this.onView(r));
     this.body = h('tbody', {}, shown.map(r => h('tr', {
-      onclick: () => { this.sel = r[this.id]; this.mark(); }, ondblclick: () => this.onView(r) },
+      class: r.type === IN ? 'r-in' : r.type === OUT ? 'r-out' : null,
+      onclick: e => { const again = this.sel === r[this.id]; this.sel = r[this.id]; this.mark(); if (again) view(r).onclick(e); }, ondblclick: () => view(r).ondblclick() },
       this.multi && h('td', { class: 'chk', onclick: e => e.stopPropagation(), ondblclick: e => e.stopPropagation() }, h('label', {}, tick(`تحديد ${r[this.id]}`, on => toggle([r], on)))),
-      this.columns.map(c => c.type === 'link' ? h('td', { class: 'nowrap' }, parseLink(r[c.key]) ? openLink(parseLink(r[c.key])) : r[c.key] || '-') : c.type === 'ref' ? h('td', { class: 'nowrap' }, r[c.key] === '' ? '-' : refBtn(r[c.key], () => c.open(r[c.key]))) : c.type ? h('td', { class: 'nowrap' }, h('span', { class: 'num' }, this.show(c, r) || '-'))
-        : h('td', { class: r[c.key] === IN ? 'in' : r[c.key] === OUT ? 'out' : '' }, this.show(c, r))))));
+      this.columns.map(c => {
+        const td = c.type === 'link' ? h('td', { class: 'nowrap' }, parseLink(r[c.key]) ? openLink(parseLink(r[c.key])) : r[c.key] || '-') : c.type === 'ref' ? h('td', { class: 'nowrap' }, r[c.key] === '' ? '-' : refBtn(r[c.key], () => c.open(r[c.key]))) : c.type ? h('td', { class: 'nowrap' }, h('span', { class: 'num' }, this.show(c, r) || '-'))
+        : h('td', { class: r[c.key] === IN ? 'in' : r[c.key] === OUT ? 'out' : '' }, this.show(c, r));
+        td.dataset.l = c.label; td.classList.add('m-' + (c.m || 'meta')); if (['', '-'].includes(td.textContent)) td.classList.add('nil'); return td;
+      }))));
     const left = this.list.length - this.limit;
     this.wrap.replaceChildren(h('table', {}, h('thead', {}, head), this.body),
       !this.list.length ? h('div', { class: 'empty' }, this.rows().length ? 'مفيش نتائج بالبحث أو الفلتر الحالي.' : this.emptyText) : '',
       left > 0 ? h('div', { class: 'more' }, h('button', { onclick: () => { this.limit += 200; this.render(); } }, 'تحميل 200 إضافي'),
         h('button', { onclick: () => { this.limit = Infinity; this.render(); } }, `تحميل الكل (${this.list.length})`)) : '');
-    this.wrap.scrollTop = top;
+    this.wrap.scrollTop = top; head.scrollLeft = side;
     this.tot.replaceChildren(...this.totals(this.list));
     this.mark();
   }
@@ -985,7 +1100,7 @@ class Grid {
     const a = anchor.getBoundingClientRect();
     popup.style.left = Math.max(8, Math.min(a.left, innerWidth - 278)) + 'px';
     popup.style.top = Math.min(a.bottom + 4, Math.max(8, innerHeight - popup.offsetHeight - 8)) + 'px';
-    q.focus();
+    lead(q);
   }
 }
 document.addEventListener('keydown', e => {
@@ -1076,7 +1191,7 @@ function txForm(mode, t, due) {
       if (Store.tx.length > REPORT_ROWS) toast(`تم الحفظ. شيت التقرير في جوجل شيت بيحسب أول ${REPORT_ROWS} حركة فقط، وتقرير التطبيق بيحسب الكل.`);
       if (submitter === again) { amount.value = note.value = msg.value = doc.value = ''; amount.focus(); } else d.close();
     });
-  if (mode !== 'view') (copy ? date.querySelector('input') : mode === 'add' ? item : amount).focus();
+  if (mode !== 'view') lead(copy ? date.querySelector('input') : mode === 'add' ? item : amount);
 }
 
 function itemForm(mode, it) {
@@ -1101,7 +1216,7 @@ function itemForm(mode, it) {
 const refBtn = (n, fn) => h('button', { type: 'button', class: 'ref', title: 'عرض', onclick: e => { e.target.closest('dialog')?.close(); fn(); } }, String(n));
 const dt = d => h('span', { class: 'num' }, showDate(d) || '-');
 const facts = list => h('dl', { class: 'facts' }, list.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
-const table = (head, rows) => h('table', {}, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))), h('tbody', {}, rows));
+const table = (head, rows) => { for (const tr of rows) [...tr.children].forEach((td, i) => { td.dataset.l = head[i]; }); return h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))), h('tbody', {}, rows)); };
 const wide = d => { d.classList.add('wide'); return d; };
 const plansOf = type => Store.sch.filter(s => s.type === type);
 const planName = s => `${s.note} (رقم ${s.id})`;
@@ -1213,7 +1328,7 @@ function schForm(mode, old, tx) {
         d.close(); openSch(id);
       }
     });
-  note.focus();
+  lead(note);
 }
 
 function openSch(id) {
@@ -1290,7 +1405,7 @@ function linkForm(t) {
       if (!due) { err.textContent = plan.value ? 'اختار الاستحقاق' : 'اختار الجدولة من القائمة'; return; }
       const id = due.id; if (await run(err, () => Actions.link([t], due), 'تم الربط')) { d.close(); openDue(id); }
     }));
-  if (plans.length) { plan.set(plans.map(planName), planName(plans[0])); plan.focus(); } else box.hidden = true;
+  if (plans.length) { plan.set(plans.map(planName), planName(plans[0])); lead(plan); } else box.hidden = true;
 }
 
 /* ================= الشاشات ================= */
@@ -1309,7 +1424,7 @@ function makeHome() {
     const rows = list.filter(x => x.d.plan.type === type).sort((a, b) => settled(a.k) - settled(b.k) || (a.d.date < b.d.date ? -1 : a.d.date > b.d.date ? 1 : a.d.id - b.d.id) * (settled(a.k) ? -1 : 1));
     const shown = r.full.has(type) ? rows : rows.slice(0, 100);
     return h('section', {}, h('div', { class: 'cap' }, h('h2', { class: cls }, title), h('span', {}, `${rows.length} استحقاق | القيمة `, num(total(rows.map(x => x.d))), ' | المتبقي ', h('b', {}, num(total(rows.map(x => ({ amount: x.d.left }))))))),
-      rows.length ? table(['رقم الاستحقاق', 'رقم الجدولة', 'التاريخ', 'البيان', 'القيمة', 'المربوط', 'الحالة'], shown.map(({ d, k }) => h('tr', { ondblclick: () => openDue(d.id) },
+      rows.length ? table(['رقم الاستحقاق', 'رقم الجدولة', 'التاريخ', 'البيان', 'القيمة', 'المربوط', 'الحالة'], shown.map(({ d, k }) => h('tr', opens(() => openDue(d.id)),
         h('td', {}, refBtn(d.id, () => openDue(d.id))), h('td', {}, refBtn(d.sch, () => openSch(d.sch))), h('td', {}, dt(d.date)), h('td', { class: 'w' }, d.plan.note), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)), h('td', {}, stBadge(k)))))
         : h('div', { class: 'empty' }, 'مفيش استحقاقات بالفترة والحالة المختارة.'),
       rows.length > shown.length && h('div', { class: 'more' }, h('button', { onclick: () => { r.full.add(type); r.render(); } }, `تحميل الكل (${rows.length})`)));
@@ -1367,9 +1482,9 @@ const Screens = {
   tx: { label: 'الحركات', grid: new Grid({
     id: 'id', multi: true, rows: () => Store.tx, sort: { key: 'id', dir: -1 }, emptyText: 'مفيش حركات لسه. اضغط "إضافة" لتسجيل أول حركة.',
     columns: [{ key: 'id', label: 'رقم', type: 'int', w: 80 }, { key: 'date', label: 'التاريخ', type: 'date', w: 115 }, { key: 'type', label: 'النوع', w: 95 },
-      { key: 'item', label: 'البند', w: 180 }, { key: 'amount', label: 'المبلغ', type: 'money', w: 110 }, { key: 'note', label: 'البيان', min: 230 },
+      { key: 'item', label: 'البند', w: 180, m: 'title' }, { key: 'amount', label: 'المبلغ', type: 'money', w: 110, m: 'sum' }, { key: 'note', label: 'البيان', min: 230, m: 'note' },
       { key: 'sch', label: 'رقم الجدولة', type: 'ref', w: 125, open: id => openSch(id) }, { key: 'due', label: 'رقم الاستحقاق', type: 'ref', w: 135, open: id => openDue(id) }, 
-      { key: 'msg', label: 'رابط الرسالة', type: 'link', w: 125 }, { key: 'doc', label: 'رابط المستند', type: 'link', w: 125 }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155 }],
+      { key: 'msg', label: 'رابط الرسالة', type: 'link', w: 125 }, { key: 'doc', label: 'رابط المستند', type: 'link', w: 125 }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155, m: 'hide' }],
     totals: l => [`${l.length} حركة | إيرادات `, num(total(l.filter(t => t.type === IN))), ' | مصروفات ', num(total(l.filter(t => t.type === OUT)))],
     onAdd: () => txForm('add'), onView: t => txForm('view', t), onEdit: t => txForm('edit', t), onCopy: t => txForm('add', t), onLink: t => linkForm(t),
     onDelete: list => {
@@ -1385,9 +1500,9 @@ const Screens = {
   }) },
   sch: { label: 'الجدولة', grid: new Grid({
     id: 'id', multi: true, rows: () => Store.sch, sort: { key: 'id', dir: -1 }, emptyText: 'مفيش جدولة لسه. اضغط "إضافة" لتسجيل أول جدولة.',
-    columns: [{ key: 'id', label: 'رقم', type: 'int', w: 80 }, { key: 'note', label: 'البيان', min: 200 }, { key: 'type', label: 'النوع', w: 95 }, { key: 'item', label: 'البند', w: 170 }, { key: 'amount', label: 'القيمة', type: 'money', w: 110 },
-      { key: 'rule', label: 'التكرار', min: 200 }, { key: 'start', label: 'البداية', type: 'date', w: 115 }, { key: 'end', label: 'النهاية', type: 'date', w: 115 },
-      { key: 'next', label: 'الاستحقاق القادم', type: 'date', w: 150 }, { key: 'late', label: 'عدد المتأخر', type: 'int', w: 125 }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155 }],
+    columns: [{ key: 'id', label: 'رقم', type: 'int', w: 80 }, { key: 'note', label: 'البيان', min: 200, m: 'title' }, { key: 'type', label: 'النوع', w: 95 }, { key: 'item', label: 'البند', w: 170 }, { key: 'amount', label: 'القيمة', type: 'money', w: 110, m: 'sum' },
+      { key: 'rule', label: 'التكرار', min: 200, m: 'note' }, { key: 'start', label: 'البداية', type: 'date', w: 115 }, { key: 'end', label: 'النهاية', type: 'date', w: 115 },
+      { key: 'next', label: 'الاستحقاق القادم', type: 'date', w: 150 }, { key: 'late', label: 'عدد المتأخر', type: 'int', w: 125 }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155, m: 'hide' }],
     totals: l => [`${l.length} جدولة`], onAdd: () => schForm('add'), onView: s => openSch(s.id), onEdit: s => schForm('edit', s),
     onDelete: list => {
       const s = list[0], one = list.length === 1, dues = list.flatMap(x => x.dues), n = dues.reduce((x, d) => x + d.txs.length, 0);
@@ -1400,7 +1515,7 @@ const Screens = {
   report: { label: 'التقرير', report: makeReport() },
   items: { label: 'البنود', grid: new Grid({
     id: 'name', rows: () => Store.items, sort: { key: 'type', dir: 1 }, emptyText: 'مفيش بنود لسه. اضغط "إضافة" لتسجيل أول بند.',
-    columns: [{ key: 'name', label: 'البند' }, { key: 'type', label: 'النوع', w: 160 }, { key: 'status', label: 'الحالة', w: 160 }],
+    columns: [{ key: 'name', label: 'البند', m: 'title' }, { key: 'type', label: 'النوع', w: 160 }, { key: 'status', label: 'الحالة', w: 160 }],
     totals: l => [`${l.length} بند`], onAdd: () => itemForm('add'), onView: i => itemForm('view', i), onEdit: i => itemForm('edit', i),
     onDelete: ([i]) => confirmDelete('حذف بند', `هتحذف البند "${i.name}". الحذف نهائي.`, () => Actions.deleteItem(i))
   }) }
@@ -1500,6 +1615,7 @@ async function reload(quiet) {
 }
 addEventListener('focus', () => reload(true));
 addEventListener('online', () => reload(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(true); });
 addEventListener('beforeunload', e => { if (!dead && Store.queue.length) e.preventDefault(); });
 
 /* نافذة واحدة بس بتشتغل في نفس الوقت، عشان قائمة الانتظار ما تترفعش من مكانين */
