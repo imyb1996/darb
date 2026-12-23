@@ -1,0 +1,155 @@
+/**
+ * درب - سكريبت الربط مع جوجل شيت
+ * الصق الكود ده كله في: ملف جوجل شيت > الإضافات (Extensions) > Apps Script
+ * وبعدها شغل الدالة setup مرة واحدة عشان تاخد مفتاح الربط.
+ * @OnlyCurrentDoc
+ */
+
+// نوع كل عمود: n رقم صحيح، m مبلغ، d تاريخ، s تاريخ ووقت، t نص
+var TABLES = {
+  tx: { name: 'الحركات', cols: 'ndttmtttns' },
+  items: { name: 'البنود', cols: 'ttt' },
+  sch: { name: 'الجدولة', cols: 'ntttmttdds' },
+  dues: { name: 'استحقاقات الجدولة', cols: 'nndms' }
+};
+var FORMATS = { t: '@', d: 'yyyy-mm-dd', s: 'yyyy-mm-dd hh:mm' };
+var DAY_MS = 86400000, EPOCH_MS = Date.UTC(1899, 11, 30);
+
+/* شغلها مرة واحدة. المفتاح بيظهر في سجل التنفيذ (Execution log) */
+function setup() {
+  var props = PropertiesService.getScriptProperties(), key = props.getProperty('KEY');
+  if (!key) { key = makeKey_(); props.setProperty('KEY', key); }
+  readAll_();
+  console.log('مفتاح الربط: ' + key);
+}
+
+/* شغلها لو المفتاح وصل لحد غيرك. المفتاح القديم بيقف فورا */
+function newKey() {
+  PropertiesService.getScriptProperties().deleteProperty('KEY');
+  setup();
+}
+
+function makeKey_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
+
+function doGet() { return reply_({ ok: false, code: 'post', error: 'سكريبت درب شغال. افتح التطبيق نفسه وحط الرابط ده فيه.' }); }
+
+function doPost(e) {
+  var lock = null;
+  try {
+    var req = JSON.parse(e.postData.contents), key = PropertiesService.getScriptProperties().getProperty('KEY');
+    if (!key) return reply_({ ok: false, code: 'key', error: 'شغل الدالة setup في السكريبت الأول.' });
+    if (req.key !== key) return reply_({ ok: false, code: 'key', error: 'مفتاح الربط غير صحيح.' });
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(25000)) { lock = null; return reply_({ ok: false, code: 'busy', error: 'فيه حفظ تاني شغال على الملف. حاول تاني بعد لحظات.' }); }
+    if (req.action === 'load') return reply_(state_(readAll_()));
+    if (req.action === 'save') return reply_(save_(req));
+    return reply_({ ok: false, code: 'action', error: 'طلب غير معروف.' });
+  } catch (err) {
+    console.error(err && err.stack || err);
+    return reply_({ ok: false, code: 'error', error: String(err && err.message || err) });
+  } finally { if (lock) lock.releaseLock(); }
+}
+
+function reply_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+
+function state_(tables) {
+  var hash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(tables), Utilities.Charset.UTF_8);
+  return { ok: true, rev: Utilities.base64Encode(hash), tables: tables };
+}
+
+/* الحفظ: لو الملف اتغير بعد آخر قراءة، بنرجع أحدث بيانات من غير كتابة */
+function save_(req) {
+  var cache = CacheService.getScriptCache(), now = state_(readAll_());
+  if (cache.get('save-' + req.id)) { now.saved = true; return now; }
+  if (req.probe) { now.saved = false; return now; }
+  if (now.rev !== req.rev) { now.ok = false; now.code = 'changed'; return now; }
+  check_(req.tables);
+  var done = [];
+  try {
+    for (var k in req.tables) { done.push(k); writeTable_(k, now.tables[k], req.tables[k]); }
+    SpreadsheetApp.flush();
+    var after = readAll_();
+    for (var t in req.tables) if (!sameTable_(after[t], req.tables[t], TABLES[t].cols)) throw new Error('البيانات المكتوبة في شيت "' + TABLES[t].name + '" ما طلعتش مطابقة.');
+  } catch (err) {
+    // أي مشكلة أثناء الكتابة بترجع الجداول زي ما كانت
+    done.forEach(function (k) { writeTable_(k, req.tables[k], now.tables[k]); });
+    SpreadsheetApp.flush();
+    throw err;
+  }
+  cache.put('save-' + req.id, '1', 21600);
+  var out = state_(after); out.saved = true; return out;
+}
+
+function check_(tables) {
+  for (var k in tables) {
+    if (!TABLES.hasOwnProperty(k) || !Array.isArray(tables[k])) throw new Error('بيانات الحفظ غير صحيحة.');
+    var w = TABLES[k].cols.length;
+    tables[k].forEach(function (row) {
+      if (!Array.isArray(row) || row.length !== w || row.some(function (v) { return typeof v !== 'string' && !(typeof v === 'number' && isFinite(v)); })) throw new Error('بيانات الحفظ غير صحيحة.');
+    });
+  }
+}
+
+function sheet_(k) {
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TABLES[k].name);
+  if (!s) throw new Error('شيت "' + TABLES[k].name + '" غير موجود في الملف.');
+  return s;
+}
+
+/* كل جدول بيرجع بصف العناوين، والتواريخ بترجع أرقام زي الإكسل */
+function readAll_() {
+  var zone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), out = {};
+  for (var k in TABLES) {
+    var s = sheet_(k), w = TABLES[k].cols.length, last = Math.max(1, s.getLastRow());
+    if (s.getLastColumn() > w) throw new Error('فيه بيانات مكتوبة بعد آخر عمود في شيت "' + TABLES[k].name + '". انقلها لشيت تاني.');
+    var rows = s.getRange(1, 1, last, w).getValues().map(function (r) { return r.map(function (v) { return plain_(v, zone); }); });
+    while (rows.length > 1 && rows[rows.length - 1].every(function (v) { return v === ''; })) rows.pop();
+    out[k] = rows;
+  }
+  return out;
+}
+
+function plain_(v, zone) {
+  if (v === null || v === undefined) return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    var p = Utilities.formatDate(v, zone, 'yyyy-MM-dd-HH-mm-ss').split('-').map(Number);
+    return (Math.round((Date.UTC(p[0], p[1] - 1, p[2], p[3], p[4], p[5]) - EPOCH_MS) / 60000)) / 1440;
+  }
+  return typeof v === 'number' ? v : typeof v === 'string' ? v : String(v);
+}
+
+function sameCell_(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 0.00001;
+  return String(a).trim() === String(b).trim();
+}
+function sameTable_(a, b, cols) {
+  for (var r = 0; r < Math.max(a.length, b.length); r++)
+    for (var c = 0; c < cols.length; c++) if (!sameCell_(a[r] ? a[r][c] : '', b[r] ? b[r][c] : '')) return false;
+  return true;
+}
+
+/* بتكتب من أول صف اتغير لآخر صف اتغير فقط. صف العناوين ما بيتلمسش */
+function writeTable_(k, old, rows) {
+  var s = sheet_(k), cols = TABLES[k].cols, w = cols.length, size = Math.max(old.length, rows.length), first = 0, last = 0, full = [], blank = [];
+  for (var i = 0; i < w; i++) blank.push('');
+  for (var r = 1; r < size; r++) {
+    full[r] = rows[r] || blank;
+    var was = old[r] || blank, diff = full[r].some(function (v, c) { return v !== was[c]; });
+    if (diff) { first = first || r + 1; last = r + 1; }
+  }
+  if (!first) return;
+  if (last > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), last - s.getMaxRows());
+  if (rows.length > old.length && old.length > 1)
+    s.getRange(old.length, 1, 1, w).copyTo(s.getRange(old.length + 1, 1, rows.length - old.length, w), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+  var n = last - first + 1, literal = [];
+  for (var c = 0; c < w; c++) if (FORMATS[cols[c]]) s.getRange(first, c + 1, n, 1).setNumberFormat(FORMATS[cols[c]]);
+  var values = full.slice(first - 1, last).map(function (row, y) {
+    return row.map(function (v, x) {
+      // نص بيبدأ بعلامة ممكن جوجل يفهمها معادلة: بيتكتب كنص حرفي
+      if (typeof v === 'string' && /^[=+'\-@]/.test(v)) { literal.push([first + y, x + 1, v]); return ''; }
+      return v;
+    });
+  });
+  s.getRange(first, 1, n, w).setValues(values);
+  literal.forEach(function (l) { s.getRange(l[0], l[1]).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(l[2]).build()); });
+}

@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>درب - الإيرادات والمصروفات</title>
+<style>
+:root{--ink:#1d2b32;--mute:#5b6b73;--line:#d5dbdf;--bg:#f3f6f7;--card:#fff;--brand:#1f4e5f;--brand-soft:#e3edf0;
+  --in:#1b6b45;--out:#a1401f;--sel:#d4e6ec;--focus:#2a86a8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 14px;white-space:nowrap}
+button:hover:not(:disabled){background:var(--brand-soft)}
+button:has(>.ic){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.ic{flex:none}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--brand);border-color:var(--brand);color:#fff}
+button.main:hover:not(:disabled){background:#173c49}
+button.danger{background:var(--out);border-color:var(--out);color:#fff}
+button.danger:hover:not(:disabled){background:#7f3117}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+input[type=text],input[type=search],select{border:1px solid #aab6bc;border-radius:6px;padding:7px 10px;background:#fff;width:100%}
+input:disabled,select:disabled{background:#f1f3f4;color:var(--ink);opacity:1}
+[hidden]{display:none!important}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.in{color:var(--in)}.out{color:var(--out)}
+
+header{background:var(--brand);color:#fff;display:flex;align-items:center;gap:20px;padding:0 20px;flex-wrap:wrap}
+header h1{font-size:18px;margin:10px 0}
+nav{display:flex;align-self:stretch}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#d3e2e7;padding:10px 18px}
+nav button:hover:not(:disabled){background:#2b6073}
+nav button[aria-current=page]{color:#fff;border-bottom-color:#fff;font-weight:600}
+#status{margin-inline-start:auto;font-size:13px;display:flex;align-items:center;gap:7px;border-radius:14px;padding:3px 12px;background:#2b6073;color:#fff}
+#status:empty{display:none}
+#status.ok{background:#1b6b45}#status.up{background:#fff1b8;color:#4a3a00}#status.bad{background:#a3271a}
+#status.up .ic,#status.read .ic{animation:turn 1.2s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#status .ic{animation:none!important}}
+#status+button{margin-inline-start:-10px}
+.ops{max-height:260px;overflow:auto;margin:0;padding-inline-start:22px}
+.ops li{margin-bottom:8px;overflow-wrap:anywhere}
+header .ghost{background:none;color:#fff;border-color:#6d95a3;padding:4px 12px}
+header .ghost:hover:not(:disabled){background:#2b6073}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 20px}
+
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.badge{border-radius:6px;padding:5px 12px;font-size:14px}
+.badge.pos{background:#fff1b8}.badge.tot{background:#dcebfa;margin-inline-start:auto}
+.search{max-width:420px}
+.grid{flex:1;min-height:160px;overflow:auto;background:#fff;border:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);padding:6px 10px;text-align:start}
+.grid th{position:sticky;top:0;background:var(--brand-soft);z-index:1;padding:0}
+.th{display:flex;align-items:center}
+.th .sort{flex:1;text-align:start;background:none;border:0;font-weight:600;padding:8px 10px;border-radius:0}
+.th .sort i{font-style:normal;color:#b4480f;margin-inline-start:4px}
+.th .fun{background:none;border:0;padding:6px 8px;color:#8b999f;line-height:0}
+.th .fun.on{color:#1668c7}
+.grid tbody tr{cursor:default}
+.grid tbody tr:hover{background:#f4f8f9}
+.grid tbody tr[aria-selected=true]{background:var(--sel)}
+.grid td.c,.grid td.nowrap{white-space:nowrap}
+.open{display:inline-flex;align-items:center;gap:5px;color:#1668c7;text-decoration:none;white-space:nowrap}
+.open:hover{text-decoration:underline}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.combo{position:relative}
+.combo input{padding-inline-end:38px}
+.combo>button{position:absolute;inset-inline-end:1px;top:1px;bottom:1px;border:0;padding:0 11px;line-height:0;background:none}
+.options{position:fixed;z-index:5;margin:0;padding:4px;list-style:none;overflow:auto;background:#fff;border:1px solid #aab6bc;border-radius:8px;box-shadow:0 8px 24px #1d2b3230}
+.options li{padding:7px 10px;border-radius:5px;cursor:pointer}
+.options li[aria-selected=true]{background:var(--sel)}
+.options .none{color:var(--mute);cursor:default}
+.linkbox{display:flex;gap:10px;align-items:center}
+.linkbox input{direction:ltr;text-align:left}
+.grid .chk{width:44px;min-width:44px;padding:0}
+.chk label{display:flex;justify-content:center;padding:9px 0;cursor:pointer}
+.chk input{width:17px;height:17px;margin:0;accent-color:var(--brand);cursor:pointer}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.more{display:flex;gap:8px;justify-content:center;padding:10px}
+
+.pop{position:fixed;z-index:20;width:270px;background:#fff;border:1px solid #aab6bc;border-radius:8px;box-shadow:0 8px 24px #1d2b3230;display:flex;flex-direction:column;max-height:380px}
+.pop .top{padding:10px;border-bottom:1px solid var(--line);display:grid;gap:6px}
+.pop .list{overflow:auto;padding:8px 10px;flex:1;min-height:60px}
+.pop label{display:flex;gap:8px;align-items:center;padding:2px 0}
+.pop .foot{padding:8px 10px;border-top:1px solid var(--line);display:flex;gap:6px}
+.pop .foot button{padding:4px 10px;font-size:14px}
+.node{display:flex;align-items:center;gap:2px}
+.node>button{border:0;background:none;padding:0;width:22px;height:24px;color:var(--mute)}
+.kids{padding-inline-start:24px}
+
+dialog{border:0;border-radius:10px;padding:0;width:min(560px,94vw);box-shadow:0 16px 48px #1d2b3250;color:inherit}
+dialog::backdrop{background:#1d2b3266}
+dialog h2{margin:0;font-size:18px;padding:14px 20px;border-bottom:1px solid var(--line)}
+dialog .body{padding:16px 20px;display:grid;gap:14px}
+dialog .foot{position:sticky;bottom:0;background:#fff;z-index:2;padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px}
+.field>span,.field>label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.err{color:#a3271a;font-size:14px}
+.err:empty{display:none}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;border:1px solid #aab6bc;border-radius:6px;padding:7px;display:flex;gap:8px;justify-content:center;cursor:pointer}
+.seg label:has(:checked){background:var(--brand-soft);border-color:var(--brand);font-weight:600}
+.date{position:relative;display:flex;gap:6px}
+.date input[type=text]{direction:ltr;text-align:right}
+.date input[type=date]{position:absolute;inset-inline-end:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.date button{padding:6px 10px;line-height:0}
+
+.ref{border:0;background:none;padding:2px 4px;color:#1668c7;font-weight:600;font-variant-numeric:tabular-nums}
+.ref:hover:not(:disabled){text-decoration:underline;background:none}
+.st{display:inline-block;border-radius:5px;padding:2px 9px;font-size:13px;white-space:nowrap;background:#e4e9ec;color:#33444c}
+.st.wait{background:#dcebfa;color:#1b4a78}.st.near{background:#fff1b8;color:#604700}.st.late{background:#fbdcd5;color:#8a2810}
+.st.part{background:#e9e2f7;color:#4a3787}.st.done{background:#d8f0e2;color:#1a5a3a}.st.over{background:#d3edf0;color:#17535c}
+.chip{display:inline-flex;gap:7px;align-items:center;padding:4px 10px}
+.chip[aria-pressed=true]{border-color:var(--brand);background:var(--brand-soft);font-weight:600}
+.chip .n{font-variant-numeric:tabular-nums}
+dialog.wide{width:min(820px,96vw)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 18px;margin:0}
+.facts dt{color:var(--mute);font-size:13px}.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.facts .ref{padding:0}
+.box{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:300px}
+.box table th{position:sticky;top:0;background:var(--brand-soft);font-size:14px;z-index:1}
+.box th,.box td{border-inline-end:0}.box tr:last-child td{border-bottom:0}
+.box td.w,.home td.w{overflow-wrap:anywhere;min-width:130px}
+.box tr.on{background:var(--sel)}.box tr:has(input){cursor:pointer}
+.box input{width:17px;height:17px;accent-color:var(--brand)}
+.days{display:flex;flex-wrap:wrap;gap:6px 16px}.days label{display:flex;gap:7px;align-items:center;padding:3px 0;cursor:pointer}
+.days input{width:17px;height:17px;accent-color:var(--brand)}
+.yrow{display:flex;gap:8px;margin-bottom:6px}.yrow input{width:100px;flex:none}.yrow select{flex:1}
+.ltr{direction:ltr;text-align:right}
+.hint{font-size:14px;color:var(--mute);margin-top:4px}
+.warn{background:#fff6d6;border-radius:6px;padding:8px 10px;font-size:14px;margin-top:6px}
+.next{background:var(--brand-soft);border-radius:6px;padding:8px 12px;font-size:14px}
+.lbl{font-weight:600;font-size:14px;margin-inline-end:4px}
+.home .two{grid-template-columns:repeat(auto-fit,minmax(min(500px,100%),1fr))}
+.home section section{overflow-x:auto}
+.home td,.home th{padding:7px 9px}
+.home .cap{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;flex-wrap:wrap;align-items:baseline}
+.home .cap h2{padding:0}
+.report{overflow:auto}
+.period{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.period .field{width:180px}
+.sum{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;flex-wrap:wrap}
+.sum div{flex:1 1 180px;padding:14px 20px;border-inline-end:1px solid var(--line)}
+.sum div:last-child{border:0}
+.sum div>span{display:block;color:var(--mute);font-size:14px}
+.sum b{font-size:26px;display:inline-block}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.two section{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.two h2{font-size:16px;margin:0;padding:10px 14px}
+.two th{background:var(--brand-soft);font-size:14px}
+.two tfoot td{font-weight:700;background:#f7f9fa;border-bottom:0}
+.two th,.two td{border-inline-end:0;border-top:1px solid var(--line);border-bottom:0}
+
+.gate{margin:auto;max-width:600px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px 32px}
+.gate h2{margin:0 0 8px;font-size:20px}
+.gate p{margin:0 0 16px}
+.gate .field{margin-bottom:14px}
+.gate .field input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.gate ul{max-height:240px;overflow:auto;margin:0 0 16px;padding-inline-start:20px}
+#toast{position:fixed;inset:auto auto 24px 24px;margin:0;border:0;border-radius:8px;padding:12px 18px;background:#1d2b32;color:#fff;max-width:420px}
+#toast.bad{background:#a3271a}
+</style>
+</head>
+<body>
+<header>
+  <h1>درب</h1>
+  <nav id="nav" hidden></nav>
+  <span id="status" role="status"></span>
+</header>
+<main id="main"></main>
+<div id="toast" popover="manual" role="alert"></div>
+
+<script>
+'use strict';
+/* ================= أدوات عامة ================= */
+const IN = 'إيراد', OUT = 'مصروف', ACTIVE = 'نشط', STOPPED = 'موقوف';
+const REPORT_ROWS = 999, MAX_ITEMS = 40;
+const TX_HEAD = ['رقم الحركة', 'التاريخ', 'النوع', 'البند', 'المبلغ', 'البيان', 'رابط الرسالة', 'رابط المستند', 'رقم الاستحقاق', 'تاريخ ووقت التسجيل'];
+const TX_COLS = 'ABCDEFGHIJ', SCH_COLS = 'ABCDEFGHIJ', DUE_COLS = 'ABCDE';
+const SCH_HEAD = ['رقم الجدولة', 'البيان', 'النوع', 'البند', 'القيمة', 'التكرار', 'أيام التكرار', 'تاريخ البداية', 'تاريخ النهاية', 'تاريخ ووقت التسجيل'];
+const DUE_HEAD = ['رقم الاستحقاق', 'رقم الجدولة', 'تاريخ الاستحقاق', 'القيمة', 'تاريخ ووقت التسجيل'];
+const WEEKLY = 'أسبوعي', MONTHLY = 'شهري', YEARLY = 'سنوي';
+const ITEM_HEAD = ['البند', 'النوع', 'الحالة'];
+
+class UserError extends Error { constructor(msg, list) { super(msg); this.list = list; } }
+class NetError extends UserError {}
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k in e && typeof v !== 'string') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.flat().filter(x => x != null && x !== false));
+  // كل زر مكتوب بياخد الرمز الخاص بكلمته
+  const icon = tag === 'button' && ICONS[e.textContent.replace(/ \(.*\)$/, '')];
+  if (icon) { const s = svg(icon); s.classList.add('ic'); e.prepend(s); }
+  return e;
+}
+const CAL = 'M2 3.5h12v10.5H2zM2 7h12M5 1.5v3.5M11 1.5v3.5', CHECK = 'M2.5 8.5l3.5 3.5 7.5-8', CROSS = 'M3.5 3.5l9 9M12.5 3.5l-9 9';
+const PLUS = 'M8 2.5v11M2.5 8h11', PEN = 'M2.5 13.5l.8-3.3 7.7-7.7 2.5 2.5-7.7 7.7zM9.3 4.2l2.5 2.5', DOWN = 'M8 2v8.5M4.5 7l3.5 3.5L11.5 7M2.5 14h11';
+const AGAIN = 'M13 8a5 5 0 1 1-1.5-3.6M13 1.5v3.5h-3.5', CLEAR = 'M1.5 2.5h9L7.5 7v4l-2-1V7zM10.5 10l4 4M14.5 10l-4 4';
+const LINK = 'M6.5 3H3v10h10V9.5M9 2.5h4.5V7M13 3L7.5 8.5';
+const REPEAT = 'M2.5 7V4.5h9M9 2l2.5 2.5L9 7M13.5 9v2.5h-9M7 14l-2.5-2.5L7 9', CHAIN = 'M6.5 9.5l3-3M7 4.5l1.5-1.5a3 3 0 0 1 4.5 4.5L11.5 9M9 11.5L7.5 13a3 3 0 0 1-4.5-4.5L4.5 7';
+const ICONS = {
+  'إضافة': PLUS, 'عرض': 'M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8zM10 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0z', 'تعديل': PEN,
+  'حذف': 'M2.5 4h11M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.7 6.5v5M9.3 6.5v5',
+  'تكرار': 'M5.5 5.5H14V14H5.5zM10.5 5.5V2H2v8.5h3.5',
+  'أول': 'M4 3l5 5-5 5M12.5 3v10', 'السابق': 'M6 3l5 5-5 5', 'التالي': 'M10 3L5 8l5 5', 'آخر': 'M12 3L7 8l5 5M3.5 3v10',
+  'مسح الفلاتر': CLEAR, 'مسح الفلتر': CLEAR, 'تطبيق': CHECK, 'إلغاء': CROSS, 'إغلاق': CROSS,
+  'حفظ': 'M2 2h9.5L14 4.5V14H2zM5 2v4h5V2M4.5 14V9h7v5', 'حفظ وإضافة أخرى': PLUS, 'تحديث': AGAIN, 'حاول تاني': AGAIN,
+  'تحميل 200 إضافي': DOWN, 'تحميل الكل': DOWN,
+  'هذا الشهر': CAL, 'الشهر الماضي': CAL, 'آخر 3 شهور': CAL, 'هذه السنة': CAL, 'كل الحركات': 'M2 4h12M2 8h12M2 12h12',
+  'الحركات': 'M4.5 14V2.5M2 5l2.5-2.5L7 5M11.5 2v11.5M9 11l2.5 2.5L14 11', 'التقرير': 'M2 14h12M4 14V9M8 14V3M12 14V6.5',
+  'الرئيسية': 'M2 7.5L8 2.5l6 5V14H9.5v-4h-3v4H2z', 'الجدولة': REPEAT, 'جدولة': REPEAT, 'جدولة جديدة': PLUS, 'إضافة جدولة': PLUS,
+  'تسجيل حركة': PLUS, 'ربط بحركة موجودة': CHAIN, 'ربط': CHAIN, 'فك الربط': CROSS, 'إضافة يوم': PLUS, 'إضافة تاريخ': PLUS, 'نصف سنوي': CAL, 'ربع سنوي': CAL,
+  'حتى نهاية هذا الشهر': CAL, 'خلال شهر': CAL, 'حتى نهاية هذه السنة': CAL, 'خلال سنة': CAL,
+  'البنود': 'M5.5 4H14M5.5 8H14M5.5 12H14M2 4h1M2 8h1M2 12h1',
+  'بيانات الربط': CHAIN, 'تفاصيل': 'M2 4h12M2 8h12M2 12h7', 'ارفع دلوقتي': 'M8 11V2.5M4.5 6L8 2.5 11.5 6M2.5 14h11', 'مسح القائمة': CLEAR, 'استخدم هنا': CHECK
+};
+const $ = id => document.getElementById(id);
+function svg(d, fill) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('width', 14); s.setAttribute('height', 14); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(s.namespaceURI, 'path');
+  p.setAttribute('d', d); p.setAttribute('fill', fill ? 'currentColor' : 'none');
+  if (!fill) { p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.5'); }
+  s.append(p); return s;
+}
+let toastTimer;
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg; t.className = bad ? 'bad' : '';
+  if (t.matches(':popover-open')) t.hidePopover();
+  t.showPopover();
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), bad ? 8000 : 3500);
+}
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+const latin = s => String(s).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0);
+const norm = s => latin(s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const money = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const total = rows => rows.reduce((s, r) => s + Math.round(r.amount * 100), 0) / 100;
+const showDate = s => s.replaceAll('-', '/');
+const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+let clock = null; // وقت التعديل اللي بيتطبق دلوقتي، عشان إعادة تطبيقه بعدين تدي نفس النتيجة
+const today = () => clock ? clock.slice(0, 10) : isoLocal(new Date());
+const nowStamp = () => { if (clock) return clock; const d = new Date(); return `${isoLocal(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+/* تاريخ بأي ترتيب أو فاصل -> yyyy-mm-dd أو null */
+function parseDate(text) {
+  const p = latin(text).trim().split(/[\/\-.\s]+/).filter(Boolean);
+  if (p.length < 2 || p.length > 3 || p.some(x => !/^\d+$/.test(x))) return null;
+  let y, m, d;
+  if (p.length === 2) [d, m, y] = [p[0], p[1], new Date().getFullYear()];
+  else if (p[0].length === 4) [y, m, d] = p;
+  else [d, m, y] = p;
+  y = +y; m = +m; d = +d;
+  if (y < 100) y += 2000;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (y < 2020 || y > 2100 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+function parseAmount(text) {
+  const s = latin(text).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const n = Math.round(+s * 100) / 100;
+  return n > 0 ? n : null;
+}
+
+/* ================= قواعد التكرار =================
+   أسبوعي: أسماء الأيام. شهري: أرقام أيام. سنوي: يوم/شهر.
+   اليوم الموجب = رقم اليوم في الشهر. 0 = آخر يوم، -1 = اللي قبله، وهكذا. */
+const DOW = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], WEEK = [6, 0, 1, 2, 3, 4, 5];
+const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
+const monthLen = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const addMonths = (iso, n) => {
+  let [y, m, d] = iso.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = (m - 1) % 12 + 1;
+  return `${y}-${pad(m)}-${pad(Math.min(d, monthLen(y, m)))}`;
+};
+const horizon = () => addMonths(today(), 12);
+/* ترجع قائمة القاعدة، أو null لو النص غير صحيح */
+function parseRule(freq, text) {
+  const parts = latin(text).replace(/[−–]/g, '-').split(freq === MONTHLY ? /[,،;\s]+/ : /[,،;]+/).map(x => x.trim()).filter(Boolean);
+  const day = (x, max) => /^-?\d+$/.test(x) && +x <= max && +x > -28 ? +x : null;
+  const list = parts.map(x => {
+    if (freq === WEEKLY) { const i = DOW.findIndex(d => norm(d) === norm(x)); return i < 0 ? null : i; }
+    if (freq === MONTHLY) return day(x, 31);
+    const [d, m, more] = x.split('/').map(v => v.trim()), ok = more === undefined && /^\d+$/.test(m) && +m >= 1 && +m <= 12, n = ok ? day(d, monthLen(2024, +m)) : null;
+    return n === null ? null : [n, +m];
+  });
+  if (!list.length || list.includes(null)) return null;
+  const uniq = [...new Map(list.map(x => [String(x), x])).values()];
+  if (freq === WEEKLY) return uniq.sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b));
+  const rank = d => d > 0 ? d : 40 + d;
+  return freq === MONTHLY ? uniq.sort((a, b) => rank(a) - rank(b)) : freq === YEARLY ? uniq.sort((a, b) => a[1] - b[1] || rank(a[0]) - rank(b[0])) : null;
+}
+const ruleText = (freq, rule) => rule.map(x => freq === WEEKLY ? DOW[x] : freq === MONTHLY ? x : x.join('/')).join('، ');
+const dayName = d => d > 0 ? `يوم ${d}` : d === 0 ? 'آخر يوم' : d === -1 ? 'قبل آخر يوم بيوم' : d === -2 ? 'قبل آخر يوم بيومين' : `قبل آخر يوم بـ ${-d} ${d >= -10 ? 'أيام' : 'يوم'}`;
+function describe(freq, days) {
+  const rule = parseRule(freq, days); if (!rule) return '';
+  if (freq === WEEKLY) return rule.length === 7 ? 'كل يوم' : 'كل أسبوع: ' + rule.map(x => DOW[x]).join('، ');
+  if (freq === MONTHLY) return 'كل شهر: ' + rule.map(dayName).join('، ');
+  return 'كل سنة: ' + rule.map(([d, m]) => d > 0 ? `${d} ${MONTHS[m - 1]}` : `${dayName(d)} في ${MONTHS[m - 1]}`).join('، ');
+}
+/* كل مواعيد الجدولة بين تاريخين، مع احترام بدايتها ونهايتها */
+function datesOf(s, from = s.start, to = horizon()) {
+  const rule = parseRule(s.freq, s.days), out = [];
+  if (from < s.start) from = s.start;
+  if (s.end && s.end < to) to = s.end;
+  if (rule) for (let iso = from; iso <= to; iso = addDays(iso, 1)) {
+    const [y, m, d] = iso.split('-').map(Number), left = d - monthLen(y, m), hit = x => x > 0 ? x === d : x === left;
+    if (s.freq === WEEKLY ? rule.includes(new Date(iso).getUTCDay()) : s.freq === MONTHLY ? rule.some(hit) : rule.some(([x, mm]) => mm === m && hit(x))) out.push(iso);
+  }
+  return out;
+}
+/* المواعيد الناقصة: من النهارده لسنة قادمة، ومعاها أي فترة التطبيق ما اتفتحش فيها.
+   ميعاد فات واتمسح من الشيت بإيدك مش بيرجع تاني. */
+function missingDates(s, dues) {
+  const have = new Set(dues.filter(d => d.sch === s.id).map(d => d.date)), last = [...have].sort().at(-1), now = today();
+  const from = !last ? s.start : addDays(last, 1) < now ? addDays(last, 1) : now;
+  return datesOf(s, from).filter(d => !have.has(d));
+}
+const nearest = (list, date, get = x => x) => list.reduce((a, b) => a === undefined || Math.abs(Date.parse(get(b)) - Date.parse(date)) < Math.abs(Date.parse(get(a)) - Date.parse(date)) ? b : a, undefined);
+
+/* حالات الاستحقاق */
+const ST = { wait: 'مستحقة', near: 'اقترب ميعادها', late: 'متأخرة', part: 'تم جزء', done: 'تمت', over: 'تم بزيادة' };
+function statusOf(d) {
+  if (d.txs.length) { const x = Math.round((d.paid - d.amount) * 100); return x === 0 ? 'done' : x < 0 ? 'part' : 'over'; }
+  const now = today(); return d.date < now ? 'late' : d.date <= addMonths(now, 1) ? 'near' : 'wait';
+}
+const stBadge = k => h('span', { class: 'st ' + k }, ST[k]);
+
+/* رابط ويب صحيح أو null. بيمنع أي نوع تاني زي javascript: */
+function parseLink(text) {
+  let s = text.trim();
+  if (/^[\w-]+(\.[\w-]+)+([\/?#:]|$)/.test(s)) s = 'https://' + s;
+  try { return /^https?:$/.test(new URL(s).protocol) && !/\s/.test(s) ? s : null; } catch { return null; }
+}
+const openLink = (url, cls) => { const s = svg(LINK); s.classList.add('ic'); return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', class: 'open ' + (cls || ''), title: url }, s, 'فتح'); };
+
+/* ================= بيانات جوجل شيت =================
+   التواريخ بتتنقل كأرقام، زي ما الشيت بيخزنها. */
+const EPOCH = Date.UTC(1899, 11, 30), DAY = 86400000;
+const toSerial = s => {
+  const [d, t = '0:0'] = s.split(' '), [y, m, day] = d.split('-').map(Number), [hh, mm] = t.split(':').map(Number);
+  return (Date.UTC(y, m - 1, day, hh, mm) - EPOCH) / DAY;
+};
+const fromSerial = (n, time) => {
+  const iso = new Date(EPOCH + Math.round(n * 1440) * 60000).toISOString();
+  return time ? iso.slice(0, 16).replace('T', ' ') : iso.slice(0, 10);
+};
+class Sheet {
+  constructor(rows) { this.rows = new Map(rows.map((r, i) => [i + 1, [...r]])); this.width = rows[0].length; }
+  static idx(col) { return col.charCodeAt(0) - 65; }
+  get(r, col) { const v = this.rows.get(r)?.[Sheet.idx(col)] ?? ''; return typeof v === 'string' ? v.trim() : v; }
+  set(r, col, val) {
+    if (!this.rows.has(r)) this.rows.set(r, Array(this.width).fill(''));
+    // أحرف التحكم غير مسموحة في الخلايا
+    this.rows.get(r)[Sheet.idx(col)] = typeof val === 'string' ? val.replace(/[\u0000-\u0008\u000B-\u001F\uFFFE\uFFFF]/g, '') : val ?? '';
+  }
+  remove(list) { const gone = new Set(list); this.rows = new Map(this.table().filter((_, i) => !gone.has(i + 1)).map((r, i) => [i + 1, r])); }
+  table() {
+    const out = Array.from({ length: Math.max(...this.rows.keys()) }, (_, i) => this.rows.get(i + 1) || Array(this.width).fill(''));
+    while (out.length > 1 && out.at(-1).every(v => v === '')) out.pop();
+    return out;
+  }
+}
+
+class Book {
+  constructor(tables) {
+    this.made = []; // أرقام السجلات اللي اتعملت في التعديل ده
+    const open = (key, name, head) => {
+      const sheet = new Sheet(tables[key]);
+      const bad = head.flatMap((t, i) => { const c = TX_COLS[i]; return sheet.get(1, c) === t ? [] : [`شيت ${name}، خلية ${c}1: المطلوب "${t}"`]; });
+      if (bad.length) throw new UserError('عناوين الأعمدة في ملف جوجل شيت اتغيرت. رجعها زي ما كانت.', bad);
+      return sheet;
+    };
+    this.txSheet = open('tx', 'الحركات', TX_HEAD); this.itemSheet = open('items', 'البنود', ITEM_HEAD);
+    this.schSheet = open('sch', 'الجدولة', SCH_HEAD); this.dueSheet = open('dues', 'استحقاقات الجدولة', DUE_HEAD);
+    this.parse();
+  }
+  tables() { return { tx: this.txSheet.table(), items: this.itemSheet.table(), sch: this.schSheet.table(), dues: this.dueSheet.table() }; }
+  parse() {
+    const bad = [], names = new Map(), S = this.itemSheet, T = this.txSheet;
+    const rowsOf = (sh, cols) => [...sh.rows.keys()].filter(r => r > 1).sort((a, b) => a - b).filter(r => cols.some(c => sh.get(r, c) !== ''));
+    this.items = rowsOf(S, ['A', 'B', 'C']).map(r => {
+      const it = { row: r, name: String(S.get(r, 'A')), type: S.get(r, 'B'), status: S.get(r, 'C') || ACTIVE }, at = `شيت البنود، صف ${r}: `;
+      if (!it.name) bad.push(at + 'اسم البند ناقص');
+      else if (names.has(it.name)) bad.push(at + `البند "${it.name}" مكرر`);
+      if (it.type !== IN && it.type !== OUT) bad.push(at + 'النوع لازم يكون إيراد أو مصروف');
+      if (it.status !== ACTIVE && it.status !== STOPPED) bad.push(at + 'الحالة لازم تكون نشط أو موقوف');
+      names.set(it.name, it); return it;
+    });
+    const iso = v => typeof v === 'number' ? fromSerial(Math.floor(v)) : parseDate(v), stamp = v => typeof v === 'number' ? fromSerial(v, true) : v;
+    const idCheck = (ids, id, at, label) => {
+      if (id === '') return;
+      if (!Number.isInteger(id)) bad.push(at + `${label} غير صحيح`); else if (ids.has(id)) bad.push(at + `${label} ${id} مكرر`);
+      ids.add(id);
+    };
+    // صفوف اتكتبت في الشيت بدون رقم: بتاخد رقم تلقائي ويتسجل مع أول حفظ
+    const number = (list, sheet) => { let n = list.reduce((m, t) => Math.max(m, +t.id || 0), 0); for (const t of list) if (t.id === '') sheet.set(t.row, 'A', t.id = ++n); return n + 1; };
+    const itemCheck = (t, at) => {
+      if (typeof t.amount !== 'number' || !(t.amount > 0)) bad.push(at + 'القيمة لازم تكون رقم أكبر من صفر');
+      const it = names.get(t.item);
+      if (!it) bad.push(at + (t.item ? `البند "${t.item}" غير موجود في شيت البنود` : 'البند ناقص'));
+      else if (it.type !== t.type) bad.push(at + `النوع لا يطابق نوع البند "${t.item}"`);
+    };
+    const C = this.schSheet, U = this.dueSheet, schIds = new Set(), dueIds = new Set();
+    this.sch = rowsOf(C, [...SCH_COLS]).map(r => {
+      const at = `شيت الجدولة، صف ${r}: `, end = C.get(r, 'I');
+      const s = { row: r, id: C.get(r, 'A'), note: String(C.get(r, 'B')), type: C.get(r, 'C'), item: String(C.get(r, 'D')), amount: C.get(r, 'E'), freq: C.get(r, 'F'), days: String(C.get(r, 'G')),
+        start: iso(C.get(r, 'H')), end: end === '' ? '' : iso(end), rec: stamp(C.get(r, 'J')) };
+      idCheck(schIds, s.id, at, 'رقم الجدولة'); itemCheck(s, at);
+      if (!s.note) bad.push(at + 'البيان ناقص');
+      if (![WEEKLY, MONTHLY, YEARLY].includes(s.freq)) bad.push(at + 'التكرار لازم يكون أسبوعي أو شهري أو سنوي');
+      else if (!parseRule(s.freq, s.days)) bad.push(at + `أيام التكرار "${s.days}" غير صحيحة`);
+      if (!s.start) bad.push(at + 'تاريخ البداية ناقص أو غير صحيح');
+      if (s.end === null || (s.end && s.start && s.end < s.start)) bad.push(at + 'تاريخ النهاية غير صحيح أو قبل البداية');
+      return s;
+    });
+    this.nextSch = number(this.sch, C);
+    const schBy = new Map(this.sch.map(s => [s.id, s]));
+    this.dues = rowsOf(U, [...DUE_COLS]).map(r => {
+      const at = `شيت استحقاقات الجدولة، صف ${r}: `, d = { row: r, id: U.get(r, 'A'), sch: U.get(r, 'B'), date: iso(U.get(r, 'C')), amount: U.get(r, 'D'), rec: stamp(U.get(r, 'E')) };
+      idCheck(dueIds, d.id, at, 'رقم الاستحقاق');
+      if (!schBy.has(d.sch)) bad.push(at + `رقم الجدولة ${d.sch || '(فارغ)'} غير موجود في شيت الجدولة`);
+      if (!d.date) bad.push(at + 'التاريخ ناقص أو غير صحيح');
+      if (typeof d.amount !== 'number' || !(d.amount > 0)) bad.push(at + 'القيمة لازم تكون رقم أكبر من صفر');
+      return d;
+    });
+    this.nextDue = number(this.dues, U);
+    const dueBy = new Map(this.dues.map(d => [d.id, d]));
+    const ids = new Set();
+    this.tx = rowsOf(T, [...TX_COLS]).map(r => {
+      const at = `شيت الحركات، صف ${r}: `, id = T.get(r, 'A');
+      const t = { row: r, id, type: T.get(r, 'C'), item: String(T.get(r, 'D')), amount: T.get(r, 'E'), note: String(T.get(r, 'F')), msg: String(T.get(r, 'G')), doc: String(T.get(r, 'H')), due: T.get(r, 'I') };
+      t.date = iso(T.get(r, 'B')); t.rec = stamp(T.get(r, 'J'));
+      idCheck(ids, id, at, 'رقم الحركة'); itemCheck(t, at);
+      if (!t.date) bad.push(at + 'التاريخ ناقص أو غير صحيح');
+      if (t.due !== '') {
+        const plan = schBy.get(dueBy.get(t.due)?.sch);
+        if (!plan) bad.push(at + `رقم الاستحقاق ${t.due} غير موجود في شيت استحقاقات الجدولة`);
+        else if (plan.type !== t.type) bad.push(at + `نوع الحركة لا يطابق نوع الجدولة رقم ${plan.id}`);
+      }
+      return t;
+    });
+    if (bad.length) throw new UserError('فيه بيانات محتاجة تصحيح في ملف جوجل شيت. صححها، وبعدها اضغط "حاول تاني".', bad);
+    this.nextId = number(this.tx, T);
+  }
+  static stamp(v) { return v && /^\d{4}-/.test(v) ? toSerial(v) : v; }
+  writeSch(r, s, from) {
+    [s.id, s.note, s.type, s.item, s.amount, s.freq, s.days, toSerial(s.start), s.end ? toSerial(s.end) : '', Book.stamp(s.rec)].forEach((v, i) => this.schSheet.set(r, SCH_COLS[i], v, from));
+  }
+  addSch(s) { const last = this.sch.at(-1)?.row, n = { ...s, id: this.nextSch++, row: (last || 1) + 1 }; this.writeSch(n.row, n, last); this.sch.push(n); this.made.push({ k: 'sch', id: n.id }); return n; }
+  addDue(s, date) {
+    const last = this.dues.at(-1)?.row, d = { id: this.nextDue++, sch: s.id, date, amount: s.amount, rec: nowStamp(), row: (last || 1) + 1 };
+    [d.id, d.sch, toSerial(date), d.amount, toSerial(d.rec)].forEach((v, i) => this.dueSheet.set(d.row, DUE_COLS[i], v, last)); this.dues.push(d); this.made.push({ k: 'due', id: d.id, sch: s.id, date }); return d;
+  }
+  /* ترحيل الاستحقاقات الناقصة لجدولة واحدة */
+  post(s) { const list = missingDates(s, this.dues); for (const d of list) this.addDue(s, d); return list.length; }
+  writeTx(r, t, from) {
+    [t.id, toSerial(t.date), t.type, t.item, t.amount, t.note, t.msg, t.doc, t.due ?? '', Book.stamp(t.rec)]
+      .forEach((v, i) => this.txSheet.set(r, TX_COLS[i], v, from));
+  }
+  writeItem(r, it, from) { [it.name, it.type, it.status].forEach((v, i) => this.itemSheet.set(r, 'ABC'[i], v, from)); }
+  addTx(t) { const last = this.tx.at(-1)?.row; this.made.push({ k: 'tx', id: this.nextId }); this.writeTx((last || 1) + 1, { ...t, id: this.nextId }, last); }
+  addItem(it) { const last = this.items.at(-1)?.row; this.writeItem((last || 1) + 1, it, last); }
+  // لو الجدول كله هيتحذف، أول صف بيتفضى بدل ما يتمسح عشان تنسيقه يفضل
+  drop(sheet, all, rows, cols) {
+    if (!rows.length) return;
+    if (rows.length === all.length) { const keep = Math.min(...rows); for (const c of cols) sheet.set(keep, c, ''); rows = rows.filter(r => r !== keep); }
+    sheet.remove(rows);
+  }
+}
+
+/* ================= التخزين =================
+   كل تعديل بيتسجل فورا في المتصفح (قائمة انتظار)، وبيترفع لجوجل شيت في الخلفية.
+   base   = آخر نسخة معروفة من جوجل شيت
+   queue  = تعديلات لسه ما اترفعتش، بالترتيب
+   tables = المعروض: base وعليها queue */
+const EXEC = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+class Stale extends Error {}
+const cellKey = v => typeof v === 'number' ? String(Math.round(v * 1e5) / 1e5) : v.trim(), rowKey = r => JSON.stringify(r.map(cellKey));
+const sameTables = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* تطبيق تعديل واحد على نسخة من الجداول، مع مراجعة الناتج */
+function applyOp(tables, o) {
+  clock = o.at;
+  try { const b = new Book(tables), result = Ops[o.op](b, ...o.args), all = b.tables(); new Book(all); return { tables: all, result, made: b.made }; }
+  finally { clock = null; }
+}
+/* لو حد تاني سجل في الشيت، أرقام السجلات الجديدة ممكن تتغير. التعديلات اللي بعدها بتتوجه للرقم الجديد */
+function remap(v, maps) {
+  if (Array.isArray(v)) return v.map(x => remap(x, maps));
+  if (!v || typeof v !== 'object') return v;
+  const to = (k, id) => maps[k].get(id) ?? id;
+  if (v._ === 'tx') return { ...v, id: to('tx', v.id), due: to('due', v.due) };
+  if (v._ === 'sch') return { ...v, id: to('sch', v.id) };
+  if (v._ === 'due') return { ...v, id: to('due', v.id), sch: to('sch', v.sch) };
+  return v;
+}
+function trackIds(maps, was, now) {
+  for (const k of ['sch', 'tx']) { const n = now.filter(x => x.k === k); was.filter(x => x.k === k).forEach((x, i) => n[i] && maps[k].set(x.id, n[i].id)); }
+  const dues = new Map(now.filter(x => x.k === 'due').map(x => [x.sch + '|' + x.date, x.id]));
+  for (const x of was) if (x.k === 'due') { const id = dues.get((maps.sch.get(x.sch) ?? x.sch) + '|' + x.date); if (id) maps.due.set(x.id, id); }
+}
+/* تطبيق كل المنتظر على نسخة أحدث. اللي ما ينفعش يتطبق بيطلع في lost بسببه */
+function replay(tables, ops) {
+  const maps = { tx: new Map(), sch: new Map(), due: new Map() }, keep = [], lost = [];
+  new Book(tables);
+  ops.forEach((o, i) => {
+    const args = remap(o.args, maps);
+    try { const r = applyOp(tables, { ...o, args }); trackIds(maps, o.made, r.made); keep.push({ ...o, args, made: r.made, i }); tables = r.tables; }
+    catch (e) { if (!(e instanceof UserError)) console.error(e); lost.push({ label: o.label, at: o.at, why: e instanceof UserError ? [e.message.replace(/ اقفل النافذة.*/, ''), ...(e.list || []).slice(0, 2)].join(' ') : 'حصل خطأ غير متوقع.' }); }
+  });
+  return { tables, keep, lost };
+}
+
+const Store = {
+  link: null, tx: [], items: [], sch: [], dues: [], base: null, tables: null, queue: [], sent: null, lost: [],
+  seen: 0, need: false, err: null, tries: 0, timer: 0, running: null, epoch: 0, abort: null, notify() {}, synced() {},
+
+  readLink() { try { const l = JSON.parse(localStorage.darbLink); return EXEC.test(l.url) && l.key ? l : null; } catch { return null; } },
+  saveLink(l) { localStorage.darbLink = JSON.stringify(l); },
+
+  /* قراءة المحفوظ في المتصفح. بترجع true لو فيه نسخة تنفع للعرض فورا */
+  restore() {
+    this.base = null; this.need = true; this.err = null; this.tries = 0;
+    const raw = localStorage.darbQueue;
+    if (raw) { const q = JSON.parse(raw); this.queue = q.queue; this.sent = q.sent; this.lost = q.lost; } else { this.queue = []; this.sent = null; this.lost = []; }
+    try {
+      const b = JSON.parse(localStorage.darbBase || 'null'); if (!b || b.url !== this.link.url) return false;
+      this.rebase(b, false); return true;
+    } catch (e) { console.warn(e); this.base = null; return false; }
+  },
+  saveQueue() { localStorage.darbQueue = JSON.stringify({ queue: this.queue, sent: this.sent, lost: this.lost }); },
+  /* نسخة العرض السريع. لو مساحة المتصفح ما كفتش، التطبيق بيشتغل عادي بس الفتح بيقرأ من جوجل */
+  saveBase() { try { localStorage.darbBase = JSON.stringify({ url: this.link.url, rev: this.base.rev, tables: this.base.tables }); } catch (e) { console.warn(e); localStorage.removeItem('darbBase'); } },
+
+  /* المفتاح بيتبعت جوه الطلب نفسه، مش في الرابط */
+  async call(body) {
+    const epoch = this.epoch, ctl = this.abort = new AbortController();
+    let r, text;
+    try {
+      r = await fetch(this.link.url, { method: 'POST', body: JSON.stringify({ ...body, key: this.link.key }), credentials: 'omit', signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(90000)]) });
+      text = await r.text();
+    } catch (e) { if (epoch !== this.epoch) throw new Stale(); console.warn(e); throw new NetError('تعذر الاتصال بجوجل شيت. راجع الإنترنت، وتأكد إن رابط الربط صحيح.'); }
+    if (epoch !== this.epoch) throw new Stale();
+    let a; try { a = JSON.parse(text); } catch { throw new NetError('الرابط رد بصفحة مش مفهومة. تأكد إن السكريبت منشور كـ Web app، وإن Who has access على Anyone.'); }
+    if (!a.ok && a.code !== 'changed') throw new UserError(a.error || 'السكريبت رد بخطأ غير معروف.');
+    return a;
+  },
+  /* نسخة أحدث من جوجل شيت: التعديلات المنتظرة بتتطبق عليها من جديد. بترجع true لو المعروض اتغير */
+  rebase(a, keepOnDisk = true) {
+    const r = replay(a.tables, this.queue), diff = !this.tables || !sameTables(r.tables, this.tables);
+    if (this.sent) { this.sent.count = r.keep.filter(o => o.i < this.sent.count).length; if (!this.sent.count) this.sent = null; }
+    this.queue = r.keep.map(({ i, ...o }) => o); this.lost.push(...r.lost); this.base = { rev: a.rev, tables: a.tables };
+    if (diff) { this.tables = r.tables; this.adopt(new Book(r.tables)); }
+    if (keepOnDisk) { this.saveQueue(); this.saveBase(); }
+    return diff;
+  },
+  /* رفع دفعة واحدة. رقم الدفعة ثابت لحد ما تتأكد، والسكريبت مش بينفذ نفس الرقم مرتين */
+  async push() {
+    this.sent ??= { id: crypto.randomUUID(), count: this.queue.length };
+    const s = this.sent, target = replay(this.base.tables, this.queue.slice(0, s.count)).tables, tables = {}, unsure = s.unsure, before = s.rows, rows = {};
+    for (const k in target) if (!sameTables(target[k], this.base.tables[k])) {
+      tables[k] = target[k];
+      const was = new Set(this.base.tables[k].map(rowKey)), now = new Set(target[k].map(rowKey));
+      rows[k] = { plus: [...now].filter(x => !was.has(x)), minus: [...was].filter(x => !now.has(x)) };
+    }
+    if (!Object.keys(tables).length && !unsure) { this.queue.splice(0, s.count); this.sent = null; this.saveQueue(); return false; }
+    const inside = t => unsure && before && Object.entries(before).every(([k, d]) => { const has = new Set(t[k].map(rowKey)); return d.plus.every(x => has.has(x)) && !d.minus.some(x => has.has(x)); });
+    if (inside(this.base.tables)) { this.queue.splice(0, s.count); this.sent = null; return this.rebase(this.base); }
+    s.unsure = true; if (!unsure) s.rows = rows; this.saveQueue();
+    const a = await this.call({ action: 'save', id: s.id, rev: this.base.rev, tables });
+    // الرد ضاع قبل كده: لو نتيجة الدفعة موجودة في الشيت يبقى كانت اترفعت فعلا
+    s.unsure = false;
+    if (a.saved || inside(a.tables)) { this.queue.splice(0, s.count); this.sent = null; }
+    this.need = false; this.seen = Date.now();
+    return this.rebase(a);
+  },
+  async load() { const a = await this.call({ action: 'load' }), diff = this.rebase(a); this.need = false; this.seen = Date.now(); return diff; },
+  /* كل الاتصال بجوجل بيمشي من هنا، طلب واحد في المرة. بترجع { ok, diff } */
+  work(read) {
+    if (read) this.need = true;
+    return this.running ??= this.loop();
+  },
+  async loop() {
+    clearTimeout(this.timer); let diff = false, ok = false, stale = false;
+    await null; this.notify();
+    try {
+      while (this.queue.length || this.need) {
+        if (this.queue.length && this.base) diff = await this.push() || diff; else diff = await this.load() || diff;
+        this.err = null; this.tries = 0; this.notify(diff); 
+      }
+      this.err = null; ok = true;
+    } catch (e) {
+      if (e instanceof Stale) stale = true;
+      else {
+        if (!(e instanceof UserError)) console.error(e);
+        this.err = e instanceof UserError ? e : new UserError('حصل خطأ غير متوقع أثناء الرفع. التعديلات محفوظة على الجهاز.');
+        if (this.base) this.timer = setTimeout(() => this.work(), e instanceof NetError ? [3000, 10000, 30000][this.tries] || 60000 : 60000);
+        this.tries++;
+      }
+    } finally { this.running = null; if (!stale) this.notify(); }
+    if (ok) this.synced();
+    return { ok, diff };
+  },
+  /* إيقاف الاتصال الحالي قبل تغيير الربط أو لو نافذة تانية استلمت الشغل */
+  async stop() { this.epoch++; clearTimeout(this.timer); this.abort?.abort(); await this.running; },
+  /* الحفظ: فوري في المتصفح، والرفع في الخلفية */
+  commit(op, args, label, kind = '', n = 1) {
+    const o = { op, args: JSON.parse(JSON.stringify(args)), at: nowStamp(), label, kind, n }, r = applyOp(this.tables, o);
+    if (sameTables(r.tables, this.tables)) return r.result;
+    o.made = r.made; this.queue.push(o);
+    try { this.saveQueue(); }
+    catch (e) {
+      // المساحة امتلت: التعديلات أهم من نسخة العرض السريع
+      try { localStorage.removeItem('darbBase'); this.saveQueue(); } catch { this.queue.pop(); throw new UserError('مساحة التخزين في المتصفح مش كفاية، والتعديل ما اتحفظش. استنى لحد ما الرفع يخلص وحاول تاني.'); }
+    }
+    this.tables = r.tables; this.adopt(new Book(r.tables)); this.work(); this.notify();
+    return r.result;
+  },
+  adopt(b) { this.tx = b.tx; this.items = b.items; this.sch = b.sch; this.dues = b.dues; this.derive(); },
+  /* الربط بين الجداول والقيم المحسوبة، ولا تتسجل في الملف */
+  derive() {
+    const plans = new Map(this.sch.map(s => [s.id, s])), dues = this.dueBy = new Map(this.dues.map(d => [d.id, d])), now = today();
+    for (const s of this.sch) { s.dues = []; s.rule = describe(s.freq, s.days); }
+    for (const d of this.dues) { d.plan = plans.get(d.sch); d.txs = []; d.plan.dues.push(d); }
+    for (const t of this.tx) { const d = dues.get(t.due); t.sch = d ? d.sch : ''; d?.txs.push(t); }
+    for (const d of this.dues) { d.paid = total(d.txs); d.left = Math.max(0, Math.round((d.amount - d.paid) * 100) / 100); }
+    for (const s of this.sch) {
+      s.dues.sort((a, b) => a.date < b.date ? -1 : 1);
+      s.next = s.dues.find(d => d.date >= now && !d.txs.length)?.date || ''; s.late = s.dues.filter(d => statusOf(d) === 'late').length;
+    }
+  }
+};
+
+const same = (a, b, keys) => a && b && keys.every(k => a[k] === b[k]);
+const freshTx = (book, old) => {
+  const t = book.tx.find(x => x.id === old.id);
+  if (!same(t, old, ['date', 'type', 'item', 'amount', 'note', 'msg', 'doc', 'due'])) throw new UserError('الحركة دي اتغيرت في ملف جوجل شيت. اقفل النافذة واضغط "تحديث" وحاول تاني.');
+  return t;
+};
+const freshItem = (book, old) => {
+  const t = book.items.find(x => x.name === old.name);
+  if (!same(t, old, ['type', 'status'])) throw new UserError('البند ده اتغير في ملف جوجل شيت. اقفل النافذة واضغط "تحديث" وحاول تاني.');
+  return t;
+};
+const needItem = (book, t) => {
+  if (!book.items.some(i => i.name === t.item && i.type === t.type)) throw new UserError('البند المختار اتغير في ملف جوجل شيت. اقفل النافذة واضغط "تحديث" وحاول تاني.');
+};
+const freshSch = (book, old) => {
+  const s = book.sch.find(x => x.id === old.id);
+  if (!same(s, old, ['note', 'type', 'item', 'amount', 'freq', 'days', 'start', 'end'])) throw new UserError('الجدولة دي اتغيرت في ملف جوجل شيت. اقفل النافذة واضغط "تحديث" وحاول تاني.');
+  return s;
+};
+const freshDue = (book, old) => {
+  const d = book.dues.find(x => x.id === old.id);
+  if (!same(d, old, ['sch', 'date', 'amount'])) throw new UserError('الاستحقاق ده اتغير في ملف جوجل شيت. اقفل النافذة واضغط "تحديث" وحاول تاني.');
+  return d;
+};
+/* نسخة مختصرة من السجل تنفع تتخزن في قائمة الانتظار، وفيها كل اللي بيتقارن قبل الكتابة */
+const pick = (o, _, keys) => Object.fromEntries([['_', _], ...keys.map(k => [k, o[k]])]);
+const txRef = t => pick(t, 'tx', ['id', 'date', 'type', 'item', 'amount', 'note', 'msg', 'doc', 'due']);
+const schRef = s => pick(s, 'sch', ['id', 'note', 'type', 'item', 'amount', 'freq', 'days', 'start', 'end']);
+const dueRef = d => d && pick(d, 'due', ['id', 'sch', 'date', 'amount']), itemRef = i => pick(i, 'item', ['name', 'type', 'status']);
+const aboutTx = t => [t.type, t.item, money(t.amount) + ' ريال', showDate(t.date), t.note, t.msg, t.doc].filter(Boolean).join('، ');
+const aboutSch = s => [s.note, s.type, s.item, money(s.amount) + ' ريال', describe(s.freq, s.days), 'من ' + showDate(s.start), s.end && 'لحد ' + showDate(s.end)].filter(Boolean).join('، ');
+const aboutItem = i => `${i.name}، ${i.type}، ${i.status}`;
+
+const Actions = {
+  addSch: (s, t) => Store.commit('addSch', [s, t && txRef(t)], 'إضافة جدولة: ' + aboutSch(s)),
+  editSch: (old, s) => Store.commit('editSch', [schRef(old), s], `تعديل جدولة رقم ${old.id}: ` + aboutSch(s)),
+  deleteSch: list => Store.commit('deleteSch', [list.map(schRef)], 'حذف جدولة: ' + list.map(s => `رقم ${s.id} (${s.note})`).join('، '), '', list.length),
+  postAll: () => Store.commit('postAll', [], 'ترحيل استحقاقات الجدولة'),
+  link: (list, due) => Store.commit('link', [list.map(txRef), dueRef(due)], `ربط حركات بالاستحقاق رقم ${due.id}: ` + list.map(t => `رقم ${t.id} (${aboutTx(t)})`).join('، '), 'tx', list.length),
+  unlink: t => Store.commit('unlink', [txRef(t)], `فك ربط الحركة رقم ${t.id}: ` + aboutTx(t), 'tx'),
+  addTx: (t, due) => Store.commit('addTx', [t, dueRef(due)], 'إضافة حركة: ' + aboutTx(t), 'tx'),
+  editTx: (old, t) => Store.commit('editTx', [txRef(old), t], `تعديل حركة رقم ${old.id}: ` + aboutTx(t), 'tx'),
+  deleteTx: list => Store.commit('deleteTx', [list.map(txRef)], 'حذف حركة: ' + list.map(t => `رقم ${t.id} (${aboutTx(t)})`).join('، '), 'tx', list.length),
+  addItem: it => Store.commit('addItem', [it], 'إضافة بند: ' + aboutItem(it)),
+  editItem: (old, it) => Store.commit('editItem', [itemRef(old), it], `تعديل البند "${old.name}": ` + aboutItem(it)),
+  deleteItem: old => Store.commit('deleteItem', [itemRef(old)], `حذف البند "${old.name}"`)
+};
+/* تنفيذ التعديلات على الجداول. بتتنادى وقت الحفظ، وتاني لو الشيت اتغير قبل الرفع */
+const Ops = {
+  /* t اختياري: حركة مالية تتربط بأقرب استحقاق ليها. بترجع رقم الجدولة */
+  addSch: (b, s, t) => {
+    needItem(b, s);
+    const n = b.addSch({ ...s, rec: nowStamp() }); b.post(n);
+    if (t) Ops.join(b, [t], nearest(b.dues.filter(d => d.sch === n.id), t.date, d => d.date));
+    return n.id;
+  },
+  editSch: (b, old, s) => {
+    needItem(b, s);
+    const o = freshSch(b, old), n = { ...o, ...s }, now = today(), used = new Set(b.tx.map(t => t.due)), own = b.dues.filter(d => d.sch === o.id);
+    if (n.type !== o.type && own.some(d => used.has(d.id))) throw new UserError('الجدولة عليها حركات مربوطة، فلا يمكن تغيير نوعها.');
+    // المربوط بحركات بيفضل زي ما هو. القاعدة الجديدة بتتطبق من النهارده، أو على الكل لو تاريخ البداية اتغير
+    const all = n.start !== o.start, want = new Set(datesOf(n)), free = own.filter(d => !used.has(d.id));
+    const gone = new Set(free.filter(d => d.date < n.start || (n.end && d.date > n.end) || ((all || d.date >= now) && !want.has(d.date))));
+    for (const d of free) if (!gone.has(d) && d.date >= now && d.amount !== n.amount) b.dueSheet.set(d.row, 'D', d.amount = n.amount);
+    b.writeSch(o.row, n);
+    const rest = own.filter(d => !gone.has(d)), have = new Set(rest.map(d => d.date));
+    const add = all || !rest.length ? [...want].filter(d => !have.has(d)) : missingDates(n, rest);
+    for (const d of add) b.addDue(n, d);
+    b.drop(b.dueSheet, b.dues, [...gone].map(d => d.row), DUE_COLS);
+    return n.id;
+  },
+  deleteSch: (b, list) => {
+    const gone = list.map(s => freshSch(b, s)), schs = new Set(gone.map(s => s.id)), own = b.dues.filter(d => schs.has(d.sch)), ids = new Set(own.map(d => d.id));
+    for (const t of b.tx) if (ids.has(t.due)) b.txSheet.set(t.row, 'I', '');
+    b.drop(b.dueSheet, b.dues, own.map(d => d.row), DUE_COLS); b.drop(b.schSheet, b.sch, gone.map(s => s.row), SCH_COLS);
+  },
+  postAll: b => (b.sch.reduce((n, s) => n + b.post(s), 0)),
+  join(b, list, due) {
+    const d = freshDue(b, due), type = b.sch.find(s => s.id === d.sch).type;
+    for (const old of list) {
+      const t = freshTx(b, old);
+      if (t.due !== '') throw new UserError(`الحركة رقم ${t.id} مربوطة باستحقاق تاني.`);
+      if (t.type !== type) throw new UserError('نوع الحركة لازم يطابق نوع الجدولة.');
+      b.txSheet.set(t.row, 'I', d.id);
+    }
+  },
+  link: (b, list, due) => (Ops.join(b, list, due)),
+  unlink: (b, t) => (b.txSheet.set(freshTx(b, t).row, 'I', '')),
+  addTx: (b, t, due) => { needItem(b, t); if (due) freshDue(b, due); b.addTx({ ...t, due: due ? due.id : '', rec: nowStamp() }); },
+  editTx: (b, old, t) => { needItem(b, t); const o = freshTx(b, old);
+    if (o.due !== '' && t.type !== o.type) throw new UserError('الحركة مربوطة باستحقاق، فلا يمكن تغيير نوعها قبل فك الربط.');
+    b.writeTx(o.row, { ...o, ...t }); },
+  deleteTx: (b, list) => (b.drop(b.txSheet, b.tx, list.map(t => freshTx(b, t).row), TX_COLS)),
+  checkName(b, name, self) {
+    if (b.items.some(i => i !== self && norm(i.name) === norm(name))) throw new UserError('فيه بند بنفس الاسم.');
+  },
+  addItem: (b, it) => {
+    Ops.checkName(b, it.name);
+    if (b.items.length >= MAX_ITEMS) throw new UserError(`الحد الأقصى ${MAX_ITEMS} بند.`);
+    b.addItem(it);
+  },
+  editItem: (b, old, it) => {
+    const o = freshItem(b, old), used = b.tx.filter(t => t.item === old.name), plans = b.sch.filter(s => s.item === old.name);
+    Ops.checkName(b, it.name, o);
+    if (used.length + plans.length && it.type !== o.type) throw new UserError('لا يمكن تغيير نوع بند عليه حركات أو جدولة.');
+    b.writeItem(o.row, it);
+    if (it.name !== old.name) for (const t of used) b.txSheet.set(t.row, 'D', it.name);
+    if (it.name !== old.name) for (const s of plans) b.schSheet.set(s.row, 'D', it.name);
+  },
+  deleteItem: (b, old) => {
+    const o = freshItem(b, old);
+    if (b.tx.some(t => t.item === old.name)) throw new UserError('البند عليه حركات فلا يمكن حذفه. ممكن توقفه بدل الحذف.');
+    if (b.sch.some(s => s.item === old.name)) throw new UserError('البند مستخدم في الجدولة فلا يمكن حذفه. ممكن توقفه بدل الحذف.');
+    b.drop(b.itemSheet, b.items, [o.row], 'ABC');
+  }
+};
+
+/* ================= حقل التاريخ ================= */
+function makeDateInput(iso, id) {
+  let val = iso || '';
+  const text = h('input', { type: 'text', id, inputmode: 'numeric', maxlength: '10', placeholder: 'yyyy/mm/dd', autocomplete: 'off' });
+  const native = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
+  const btn = h('button', { type: 'button', 'aria-label': 'افتح التقويم', onclick: () => { native.value = val; native.showPicker(); } }, svg(CAL));
+  const box = h('div', { class: 'date' }, text, btn, native);
+  const show = () => { text.value = showDate(val); };
+  const settle = () => {
+    const p = parseDate(text.value), old = val;
+    val = p || ''; if (p) show();
+    if (val !== old) box.dispatchEvent(new Event('change'));
+  };
+  text.addEventListener('change', e => { e.stopPropagation(); settle(); });
+  text.addEventListener('keydown', e => { if (e.key === 'Enter') settle(); });
+  native.addEventListener('change', e => { e.stopPropagation(); if (native.value) { val = native.value; show(); box.dispatchEvent(new Event('change')); } });
+  Object.defineProperties(box, {
+    value: { get() { settle(); return val; }, set(v) { val = v || ''; show(); } },
+    disabled: { get: () => text.disabled, set(v) { text.disabled = btn.disabled = v; } },
+    readOnly: { get: () => text.readOnly, set(v) { text.readOnly = v; btn.disabled = v; } }
+  });
+  show(); return box;
+}
+
+/* ================= قائمة اختيار بالبحث =================
+   كتابة عادية: أي كلمة في الاسم تبدأ باللي اتكتب (مع تجاهل "ال" و"و" في أولها).
+   بالنجمة: * مكان أي حروف، مثال: *ضاف أو اش*برام */
+function wildMatch(name, query) {
+  const n = norm(name).replace(/\s+/g, ' '), q = norm(query).replace(/٭/g, '*').replace(/\s+/g, ' ').trim();
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(q.includes('*') ? '^' + q.split(/\*+/).map(esc).join('.*') : '(^|\\s)و?(ال)?' + esc(q)).test(n);
+}
+function makeCombo(id, disabled, o = {}) {
+  const none = o.none || 'مفيش بنود نشطة من النوع ده';
+  let names = [], val = '', shown = [], active = -1, typed = false;
+  const list = h('ul', { role: 'listbox', id: id + '-list', class: 'options', hidden: true, onmousedown: e => e.preventDefault() });
+  const input = h('input', { type: 'text', id, role: 'combobox', autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': id + '-list', disabled });
+  const arrow = h('button', { type: 'button', tabindex: '-1', 'aria-label': 'عرض كل الاختيارات', disabled,
+    onmousedown: e => e.preventDefault(), onclick: () => { input.focus(); list.hidden ? open(true) : close(); } }, svg('M3 5.5l5 5 5-5'));
+  const box = input.box = h('div', { class: 'combo' }, input, arrow, list);
+  const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const pick = name => { val = input.value = name; typed = false; close(); o.onchange?.(); };
+  const light = i => {
+    active = i;
+    [...list.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+    if (i < 0) return input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-activedescendant', `${id}-o${i}`); list.children[i].scrollIntoView({ block: 'nearest' });
+  };
+  const open = all => {
+    const q = all ? '' : input.value.trim();
+    shown = q ? names.filter(n => wildMatch(n, q)) : names;
+    list.replaceChildren(...shown.map((n, i) => h('li', { role: 'option', id: `${id}-o${i}`, onclick: () => pick(n), onmousemove: () => { if (active !== i) light(i); } }, n)));
+    if (!shown.length) list.append(h('li', { class: 'none' }, !names.length ? none : q.includes('*') ? 'مفيش اسم بالشكل ده' : 'مفيش كلمة بتبدأ بكده. جرب النجمة: *' + q));
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    place(); input.closest('dialog')?.addEventListener('scroll', place);
+    light(shown.length ? Math.max(0, q ? 0 : shown.indexOf(val)) : -1);
+  };
+  // القائمة بتتفتح فوق النافذة، ولأعلى لو المساحة تحت مش كفاية
+  const place = () => {
+    if (list.hidden) return;
+    const b = input.getBoundingClientRect(), below = innerHeight - b.bottom - 12, up = below < 160 && b.top > below;
+    Object.assign(list.style, { left: b.left + 'px', width: b.width + 'px', maxHeight: Math.min(260, up ? b.top - 12 : below) + 'px',
+      top: up ? 'auto' : b.bottom + 4 + 'px', bottom: up ? innerHeight - b.top + 4 + 'px' : 'auto' });
+  };
+  input.addEventListener('input', () => { typed = true; val = names.find(n => norm(n) === norm(input.value.trim())) || ''; open(); o.onchange?.(); });
+  input.addEventListener('click', () => { if (list.hidden) { input.select(); open(!typed); } });
+  input.addEventListener('blur', () => { if (val) input.value = val; close(); });
+  input.addEventListener('keydown', e => {
+    const isOpen = !list.hidden;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) return open(!typed);
+      if (shown.length) light((active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length);
+    } else if (e.key === 'Enter' && isOpen) { e.preventDefault(); if (active >= 0) pick(shown[active]); }
+    else if (e.key === 'Tab' && isOpen && typed && input.value.trim() && active >= 0) pick(shown[active]);
+    else if (e.key === 'Escape' && isOpen) { e.preventDefault(); e.stopPropagation(); close(); }
+  });
+  addEventListener('resize', function f() { input.isConnected ? close() : removeEventListener('resize', f); });
+  return { input, box, focus: () => input.focus(), get value() { return val; },
+    set(list, want) { names = list; pick(names.includes(want) ? want : ''); input.placeholder = names.length ? 'اختار أو اكتب للبحث، مثال: *جزء من الكلمة' : none; } };
+}
+
+/* ================= جدول بنمط الإكسل ================= */
+const FUNNEL = 'M1.5 2h13L9.5 8v6l-3-1.5V8z';
+let popup = null;
+function closePopup() { popup?.remove(); popup = null; }
+document.addEventListener('pointerdown', e => { if (popup && !popup.contains(e.target)) closePopup(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
+addEventListener('resize', closePopup);
+
+class Grid {
+  constructor(o) {
+    Object.assign(this, o);
+    this.sort = { ...o.sort }; this.filters = {}; this.q = ''; this.limit = 200; this.sel = null; this.checked = new Set(); this.cache = new WeakMap();
+    const b = (t, fn, cls) => h('button', { onclick: fn, class: cls }, t);
+    this.btn = { view: b('عرض', () => this.onView(this.current())), edit: b('تعديل', () => this.onEdit(this.current())),
+      link: this.onLink && b('جدولة', () => this.onLink(this.current())), copy: this.onCopy && b('تكرار', () => this.onCopy(this.current())), del: b('حذف', () => this.onDelete(this.checked.size ? this.list.filter(r => this.checked.has(r[this.id])) : [this.current()])),
+      first: b('أول', () => this.go(0)), prev: b('السابق', () => this.go(this.index() - 1)), next: b('التالي', () => this.go(this.index() + 1)), last: b('آخر', () => this.go(Infinity)) };
+    this.pos = h('span', { class: 'badge pos' }); this.tot = h('span', { class: 'badge tot' });
+    let timer;
+    this.search = h('input', { type: 'search', class: 'search', placeholder: 'بحث في كل الأعمدة', 'aria-label': 'بحث في كل الأعمدة',
+      oninput: () => { clearTimeout(timer); timer = setTimeout(() => { this.q = norm(this.search.value.trim()); this.reset(); }, 250); } });
+    this.wrap = h('div', { class: 'grid', tabindex: '0', onscroll: closePopup });
+    const { view, edit, copy, link, del, first, prev, next, last } = this.btn;
+    this.el = h('section', { class: 'screen' },
+      h('div', { class: 'bar' }, b('إضافة', () => this.onAdd(), 'main'), view, edit, copy, link, del, h('span', { class: 'sep' }), first, prev, next, last, this.pos, this.tot),
+      h('div', { class: 'bar' }, this.search, b('مسح الفلاتر', () => { clearTimeout(timer); this.q = this.search.value = ''; this.filters = {}; this.reset(); })),
+      this.wrap);
+  }
+  show(c, r) { const v = r[c.key]; return c.type === 'money' ? money(v) : c.type === 'date' || c.type === 'stamp' ? showDate(v) : String(v); }
+  fkey(c, r) { return c.type === 'link' ? (r[c.key] ? 'فيه رابط' : 'بدون رابط') : c.type === 'ref' && r[c.key] === '' ? 'غير مجدولة' : c.type === 'date' || c.type === 'stamp' ? r[c.key].slice(0, 10) : this.show(c, r); }
+  hay(r) {
+    if (!this.cache.has(r)) this.cache.set(r, norm(this.columns.map(c => this.show(c, r) + ' ' + r[c.key]).join(' ')));
+    return this.cache.get(r);
+  }
+  passing(except) {
+    const act = Object.entries(this.filters).filter(([k]) => k !== except).map(([k, set]) => [this.columns.find(c => c.key === k), set]);
+    return this.rows().filter(r => (!this.q || this.hay(r).includes(this.q)) && act.every(([c, set]) => set.has(this.fkey(c, r))));
+  }
+  reset() { this.limit = 200; this.render(); }
+  index() { return this.list.findIndex(r => r[this.id] === this.sel); }
+  current() { return this.list[this.index()]; }
+  go(i) {
+    if (!this.list.length) return;
+    i = Math.max(0, Math.min(i, this.list.length - 1));
+    this.sel = this.list[i][this.id];
+    if (i >= this.limit) { this.limit = i + 1; this.render(); } else this.mark();
+    this.body.children[i].scrollIntoView({ block: 'nearest' });
+  }
+  mark() {
+    const i = this.index();
+    [...this.body.children].forEach((tr, n) => tr.setAttribute('aria-selected', n === i));
+    const none = i < 0, b = this.btn;
+    b.view.disabled = b.edit.disabled = none;
+    for (const x of [b.copy, b.link]) if (x) x.disabled = none;
+    b.del.disabled = none && !this.checked.size;
+    b.del.lastChild.data = this.checked.size ? `حذف المحدد (${this.checked.size})` : 'حذف';
+    if (this.all) {
+      const n = this.checked.size, shown = this.body.children.length;
+      this.all.checked = n > 0 && n === shown; this.all.indeterminate = n > 0 && n < shown; this.all.disabled = !shown;
+      [...this.body.children].forEach((tr, k) => { tr.querySelector('.chk input').checked = this.checked.has(this.list[k][this.id]); });
+    }
+    b.first.disabled = b.prev.disabled = !this.list.length || i === 0;
+    b.next.disabled = b.last.disabled = !this.list.length || i === this.list.length - 1;
+    this.pos.textContent = `${none ? '-' : i + 1} من ${this.list.length}`;
+  }
+  render() {
+    closePopup();
+    const { key, dir } = this.sort, cmp = new Intl.Collator('ar').compare;
+    this.list = this.passing().sort((a, b) => {
+      const x = a[key], y = b[key], d = typeof x === 'number' || typeof y === 'number' ? x - y : cmp(x, y);
+      return dir * (d || (typeof a.id === 'number' ? a.id - b.id : 0));
+    });
+    if (this.index() < 0) this.sel = null;
+    // التحديد للصفوف المعروضة فقط، عشان ما يتحذفش صف مش ظاهر قدامك
+    const shown = this.list.slice(0, this.limit), ids = new Set(shown.map(r => r[this.id]));
+    this.checked = new Set([...this.checked].filter(x => ids.has(x)));
+    const toggle = (list, on) => { for (const r of list) on ? this.checked.add(r[this.id]) : this.checked.delete(r[this.id]); this.mark(); };
+    const tick = (label, fn) => h('input', { type: 'checkbox', 'aria-label': label, onchange: e => fn(e.target.checked) });
+    this.all = this.multi ? tick('تحديد كل المعروض', on => toggle(shown, on)) : null;
+    const top = this.wrap.scrollTop;
+    const head = h('tr', {}, this.multi && h('th', { class: 'chk' }, h('label', { title: 'تحديد كل المعروض' }, this.all)), this.columns.map(c => h('th', { style: c.w ? `width:${c.w}px;min-width:${c.w}px` : c.min ? `min-width:${c.min}px` : null, 'aria-sort': key === c.key ? (dir > 0 ? 'ascending' : 'descending') : null },
+      h('div', { class: 'th' },
+        h('button', { class: 'sort', onclick: () => { this.sort = { key: c.key, dir: key === c.key ? -dir : 1 }; this.reset(); } }, c.label, key === c.key && h('i', {}, dir > 0 ? '▲' : '▼')),
+        h('button', { class: 'fun' + (this.filters[c.key] ? ' on' : ''), 'aria-label': 'فلترة ' + c.label, onclick: e => this.openFilter(c, e.currentTarget) }, svg(FUNNEL, true))))));
+    this.body = h('tbody', {}, shown.map(r => h('tr', {
+      onclick: () => { this.sel = r[this.id]; this.mark(); }, ondblclick: () => this.onView(r) },
+      this.multi && h('td', { class: 'chk', onclick: e => e.stopPropagation(), ondblclick: e => e.stopPropagation() }, h('label', {}, tick(`تحديد ${r[this.id]}`, on => toggle([r], on)))),
+      this.columns.map(c => c.type === 'link' ? h('td', { class: 'nowrap' }, parseLink(r[c.key]) ? openLink(parseLink(r[c.key])) : r[c.key] || '-') : c.type === 'ref' ? h('td', { class: 'nowrap' }, r[c.key] === '' ? '-' : refBtn(r[c.key], () => c.open(r[c.key]))) : c.type ? h('td', { class: 'nowrap' }, h('span', { class: 'num' }, this.show(c, r) || '-'))
+        : h('td', { class: r[c.key] === IN ? 'in' : r[c.key] === OUT ? 'out' : '' }, this.show(c, r))))));
+    const left = this.list.length - this.limit;
+    this.wrap.replaceChildren(h('table', {}, h('thead', {}, head), this.body),
+      !this.list.length ? h('div', { class: 'empty' }, this.rows().length ? 'مفيش نتائج بالبحث أو الفلتر الحالي.' : this.emptyText) : '',
+      left > 0 ? h('div', { class: 'more' }, h('button', { onclick: () => { this.limit += 200; this.render(); } }, 'تحميل 200 إضافي'),
+        h('button', { onclick: () => { this.limit = Infinity; this.render(); } }, `تحميل الكل (${this.list.length})`)) : '');
+    this.wrap.scrollTop = top;
+    this.tot.replaceChildren(...this.totals(this.list));
+    this.mark();
+  }
+  openFilter(c, anchor) {
+    closePopup();
+    const rows = this.passing(c.key), cur = this.filters[c.key], dated = c.type === 'date' || c.type === 'stamp';
+    const keys = [...new Map(rows.map(r => [this.fkey(c, r), r[c.key]])).entries()]
+      .sort((a, b) => typeof a[1] === 'number' || typeof b[1] === 'number' ? a[1] - b[1] : a[0].localeCompare(b[0], 'ar')).map(x => x[0]);
+    if (dated) keys.reverse();
+    const on = new Set(keys.filter(k => !cur || cur.has(k))), open = new Set();
+    const list = h('div', { class: 'list' }), all = h('input', { type: 'checkbox' }), q = h('input', { type: 'search', placeholder: 'بحث', 'aria-label': 'بحث في القيم' });
+    const label = k => k === '' ? '(فارغ)' : dated ? showDate(k) : k;
+    const visible = () => keys.filter(k => !q.value || norm(label(k)).includes(norm(q.value)));
+    const box = (set, text) => {
+      const n = set.filter(k => on.has(k)).length;
+      const i = h('input', { type: 'checkbox', onchange: () => { for (const k of set) i.checked ? on.add(k) : on.delete(k); draw(); } });
+      i.checked = n > 0 && n === set.length; i.indeterminate = n > 0 && n < set.length;
+      return h('label', {}, i, h('span', { class: dated && /\d/.test(text) ? 'num' : '' }, text));
+    };
+    const branch = (set, id, text, kids) => {
+      const isOpen = open.has(id) || !!q.value;
+      return h('div', {}, h('div', { class: 'node' }, h('button', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': 'عرض تفاصيل ' + text,
+        onclick: () => { open.has(id) ? open.delete(id) : open.add(id); draw(); } }, isOpen ? '▾' : '◂'), box(set, text)),
+        isOpen && h('div', { class: 'kids' }, kids()));
+    };
+    const group = (set, n) => Map.groupBy(set, k => k.slice(0, n));
+    const draw = () => {
+      const v = visible(), n = v.filter(k => on.has(k)).length;
+      all.checked = n > 0 && n === v.length; all.indeterminate = n > 0 && n < v.length;
+      list.replaceChildren(...(!dated ? v.map(k => box([k], label(k)))
+        : [...group(v.filter(k => k), 4)].map(([y, ys]) => branch(ys, y, y, () => [...group(ys, 7)].map(([m, ms]) =>
+            branch(ms, m, MONTHS[+m.slice(5) - 1], () => ms.map(k => box([k], k.slice(8))))))).concat(v.includes('') ? [box([''], '(فارغ)')] : [])));
+    };
+    all.addEventListener('change', () => { for (const k of visible()) all.checked ? on.add(k) : on.delete(k); draw(); });
+    q.addEventListener('input', draw);
+    const set = v => { if (v) this.filters[c.key] = v; else delete this.filters[c.key]; this.reset(); };
+    popup = h('div', { class: 'pop', role: 'dialog', 'aria-label': 'فلترة ' + c.label },
+      h('div', { class: 'top' }, q, h('label', {}, all, 'تحديد الكل')), list,
+      h('div', { class: 'foot' },
+        h('button', { class: 'main', onclick: () => {
+          const pick = q.value ? visible().filter(k => on.has(k)) : [...on];
+          set(pick.length === keys.length ? null : new Set(pick));
+        } }, 'تطبيق'),
+        h('button', { onclick: () => set(null) }, 'مسح الفلتر'), h('button', { onclick: closePopup }, 'إلغاء')));
+    draw(); document.body.append(popup);
+    const a = anchor.getBoundingClientRect();
+    popup.style.left = Math.max(8, Math.min(a.left, innerWidth - 278)) + 'px';
+    popup.style.top = Math.min(a.bottom + 4, Math.max(8, innerHeight - popup.offsetHeight - 8)) + 'px';
+    q.focus();
+  }
+}
+document.addEventListener('keydown', e => {
+  const g = Screens[current]?.grid;
+  if (!g || !g.el.isConnected || popup || document.querySelector('dialog[open]') || e.target.closest('input:not([type=checkbox]),select,textarea')) return;
+  const i = g.index(), to = { ArrowDown: i + 1, ArrowUp: i < 0 ? 0 : i - 1, Home: 0, End: Math.min(g.limit, g.list.length) - 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); g.go(to); }
+});
+
+/* ================= النوافذ ================= */
+function modal(title, body, buttons, onSubmit) {
+  const d = h('dialog', { 'aria-label': title }), foot = h('div', { class: 'foot' }, buttons);
+  const form = h('form', { novalidate: true, onsubmit: e => { e.preventDefault(); onSubmit?.(e.submitter); } }, h('h2', {}, title), h('div', { class: 'body' }, body), foot);
+  d.append(form);
+  d.close = () => { HTMLDialogElement.prototype.close.call(d); d.remove(); };
+  d.addEventListener('close', () => d.remove()); // للقفل بزر Esc
+  document.body.append(d); d.showModal(); return d;
+}
+const cancelBtn = (t = 'إلغاء') => h('button', { type: 'button', onclick: e => e.target.closest('dialog').close() }, t);
+const viewBtns = edit => [h('button', { type: 'button', class: 'main', onclick: e => { const d = e.target.closest('dialog'); d.close(); d.remove(); edit(); } }, 'تعديل'), cancelBtn('إغلاق')];
+/* تنفيذ الحفظ: ترجع true لو تم، وتعرض السبب داخل النافذة لو لم يتم */
+async function run(errBox, job, done) {
+  errBox.textContent = '';
+  try { await job(); refreshAll(); toast(typeof done === 'function' ? done() : done); return true; }
+  catch (e) { if (!(e instanceof UserError)) console.error(e); errBox.textContent = e instanceof UserError ? e.message : 'حصل خطأ غير متوقع ولم يتم الحفظ. حاول تاني.'; return false; }
+}
+function confirmDelete(title, text, job) {
+  const err = h('div', { class: 'err', role: 'alert' });
+  const d = modal(title, [h('div', {}, text), err], [h('button', { class: 'danger' }, 'حذف'), cancelBtn()],
+    async () => { if (await run(err, job, 'تم الحذف')) d.close(); });
+}
+const field = (label, input, err) => h('div', { class: 'field' }, h(input.id ? 'label' : 'span', input.id ? { for: input.id } : {}, label), input.box || input, err);
+const errBox = () => h('div', { class: 'err', role: 'alert' });
+function segment(name, options, value, onchange, disabled) {
+  const el = h('div', { class: 'seg', role: 'radiogroup' }, options.map(o => {
+    const i = h('input', { type: 'radio', name, value: o, disabled, onchange }); i.checked = o === value; return h('label', {}, i, o);
+  }));
+  Object.defineProperty(el, 'value', { get: () => el.querySelector(':checked').value });
+  return el;
+}
+
+function txForm(mode, t, due) {
+  // due: حركة جديدة لاستحقاق معين، بتتربط بيه مع الحفظ
+  // الإضافة مع حركة موجودة = تكرار: نفس البيانات في حركة جديدة برقم ووقت تسجيل جديدين
+  const view = mode === 'view', copy = mode === 'add' && t, old = copy ? null : t;
+  if (due) t = { type: due.plan.type, date: today(), item: due.plan.item, amount: due.left || due.amount, note: due.plan.note, msg: '', doc: '' };
+  t = t || { type: OUT, date: today(), item: '', amount: '', note: '', msg: '', doc: '' };
+  const e = { date: errBox(), item: errBox(), amount: errBox(), msg: errBox(), doc: errBox(), all: errBox() };
+  const item = makeCombo('f-item', view);
+  const fill = want => {
+    const names = Store.items.filter(i => i.type === type.value && (i.status === ACTIVE || i.name === old?.item)).map(i => i.name);
+    item.set(names, want);
+  };
+  const type = segment('type', [IN, OUT], t.type, () => fill(''), view || !!due || (mode === 'edit' && old.due !== ''));
+  fill(t.item);
+  const date = makeDateInput(t.date, 'f-date'); date.disabled = view;
+  const amount = h('input', { type: 'text', id: 'f-amount', inputmode: 'decimal', autocomplete: 'off', disabled: view, style: 'direction:ltr;text-align:right' });
+  amount.value = t.amount === '' ? '' : view ? money(t.amount) : t.amount;
+  const note = h('input', { type: 'text', id: 'f-note', autocomplete: 'off', maxlength: '500', disabled: view }); note.value = t.note;
+  const link = key => {
+    const i = h('input', { type: 'text', id: 'f-' + key, inputmode: 'url', placeholder: 'https://', autocomplete: 'off', maxlength: '2000', disabled: view }); i.value = t[key];
+    const url = view && parseLink(t[key]);
+    i.box = h('div', { class: 'linkbox' }, i, url && openLink(url)); return i;
+  };
+  const msg = link('msg'), doc = link('doc');
+  const dateField = h('div', { class: 'field' }, h('label', { for: 'f-date' }, 'التاريخ'), date, e.date);
+  const body = [field('النوع', type), dateField, field('البند', item.input, e.item), field('المبلغ (ريال)', amount, e.amount), field('البيان (اختياري)', note),
+    h('div', { class: 'pair' }, field('رابط الرسالة (اختياري)', msg, e.msg), field('رابط المستند (اختياري)', doc, e.doc)), e.all];
+  if (view) body.push(h('div', {}, 'رقم الحركة: ', h('span', { class: 'num' }, String(t.id)), h('br'), 'وقت التسجيل: ', h('span', { class: 'num' }, showDate(t.rec) || '-'), h('br'),
+    ...(t.due === '' ? ['غير مجدولة'] : ['رقم الجدولة: ', refBtn(t.sch, () => openSch(t.sch)), ' رقم الاستحقاق: ', refBtn(t.due, () => openDue(t.due))])));
+  const again = h('button', {}, 'حفظ وإضافة أخرى');
+  const d = modal({ add: due ? `إضافة حركة للاستحقاق رقم ${due.id}` : copy ? `إضافة حركة (تكرار رقم ${t.id})` : 'إضافة حركة', edit: 'تعديل حركة', view: 'عرض حركة' }[mode], body,
+    view ? [...viewBtns(() => txForm('edit', old)).toSpliced(1, 0, h('button', { type: 'button', onclick: e => { e.target.closest('dialog').close(); linkForm(old); } }, 'جدولة'))] : [h('button', { class: 'main' }, 'حفظ'), mode === 'add' && !due && again, cancelBtn()].filter(Boolean),
+    async submitter => {
+      if (view) return;
+      const n = { type: type.value, date: date.value, item: item.value, amount: parseAmount(amount.value), note: note.value.trim() };
+      for (const [k, i] of [['msg', msg], ['doc', doc]]) n[k] = i.value.trim() && (parseLink(i.value) || (i.value.trim() === t[k] ? t[k] : null));
+      e.date.textContent = n.date ? '' : 'اكتب تاريخ صحيح من سنة 2020 أو بعدها، مثال: 15/4/2026';
+      e.item.textContent = n.item ? '' : item.input.value.trim() ? 'اختار بند من القائمة' : 'اختار البند';
+      e.amount.textContent = n.amount ? '' : 'اكتب مبلغ أكبر من صفر';
+      for (const k of ['msg', 'doc']) e[k].textContent = n[k] === null ? 'اكتب رابط كامل يبدأ بـ https://' : '';
+      const bad = !n.date ? date.querySelector('input') : !n.item ? item : !n.amount ? amount : n.msg === null ? msg : n.doc === null ? doc : null;
+      if (bad) return bad.focus();
+      if (!await run(e.all, () => mode === 'add' ? Actions.addTx(n, due) : Actions.editTx(old, n), 'تم الحفظ')) return;
+      const g = Screens.tx.grid;
+      if (due) { d.close(); return openDue(due.id); }
+      if (mode === 'add' && current === 'tx') { g.sel = Math.max(...Store.tx.map(x => x.id)); g.mark(); }
+      if (Store.tx.length > REPORT_ROWS) toast(`تم الحفظ. شيت التقرير في جوجل شيت بيحسب أول ${REPORT_ROWS} حركة فقط، وتقرير التطبيق بيحسب الكل.`);
+      if (submitter === again) { amount.value = note.value = msg.value = doc.value = ''; amount.focus(); } else d.close();
+    });
+  if (mode !== 'view') (copy ? date.querySelector('input') : mode === 'add' ? item : amount).focus();
+}
+
+function itemForm(mode, it) {
+  const view = mode === 'view', old = it, plans = old ? Store.sch.filter(s => s.item === old.name).length : 0, used = old ? Store.tx.filter(t => t.item === old.name).length + plans : 0;
+  it = it || { name: '', type: IN, status: ACTIVE };
+  const err = errBox(), name = h('input', { type: 'text', id: 'f-name', maxlength: '80', autocomplete: 'off', disabled: view }); name.value = it.name;
+  const type = segment('itype', [IN, OUT], it.type, null, view || used > 0), status = segment('istatus', [ACTIVE, STOPPED], it.status, null, view);
+  const d = modal({ add: 'إضافة بند', edit: 'تعديل بند', view: 'عرض بند' }[mode],
+    [field('اسم البند', name), field('النوع', type), field('الحالة', status),
+      used > 0 && h('div', {}, `عليه ${used - plans} حركة و${plans} جدولة.`, !view && ' النوع ثابت، ولو غيرت الاسم هيتغير فيهم كلهم.'), err].filter(Boolean),
+    view ? viewBtns(() => itemForm('edit', old)) : [h('button', { class: 'main' }, 'حفظ'), cancelBtn()],
+    async () => {
+      if (view) return;
+      const n = { name: name.value.trim(), type: type.value, status: status.value };
+      if (!n.name) { err.textContent = 'اكتب اسم البند'; return name.focus(); }
+      if (await run(err, () => mode === 'add' ? Actions.addItem(n) : Actions.editItem(old, n), 'تم الحفظ')) { Screens.items.grid.sel = n.name; Screens.items.grid.mark(); d.close(); }
+    });
+}
+
+/* ================= الجدولة ================= */
+/* رقم قابل للنقر: بيقفل النافذة الحالية ويفتح المطلوبة */
+const refBtn = (n, fn) => h('button', { type: 'button', class: 'ref', title: 'عرض', onclick: e => { e.target.closest('dialog')?.close(); fn(); } }, String(n));
+const dt = d => h('span', { class: 'num' }, showDate(d) || '-');
+const facts = list => h('dl', { class: 'facts' }, list.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+const table = (head, rows) => h('table', {}, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))), h('tbody', {}, rows));
+const wide = d => { d.classList.add('wide'); return d; };
+const plansOf = type => Store.sch.filter(s => s.type === type);
+const planName = s => `${s.note} (رقم ${s.id})`;
+
+/* حقول قاعدة التكرار. read() ترجع النص الموحد، أو سبب الخطأ */
+function makeRule(freq, text, changed) {
+  const first = parseRule(freq, text) || [], box = h('div', { onchange: changed, oninput: changed });
+  const err = 'اكتب أرقام أيام صحيحة: من 1 لـ 31، أو 0 لآخر يوم، أو \u200E-1 لليوم اللي قبله وهكذا';
+  if (freq === WEEKLY) {
+    const boxes = WEEK.map(i => { const c = h('input', { type: 'checkbox', value: String(i) }); c.checked = first.includes(i); return c; });
+    const all = h('input', { type: 'checkbox', onchange: () => boxes.forEach(b => { b.checked = all.checked; }) });
+    const sync = () => { const n = boxes.filter(b => b.checked).length; all.checked = n === 7; all.indeterminate = n > 0 && n < 7; };
+    for (const b of boxes) b.addEventListener('change', sync);
+    sync(); box.append(h('div', { class: 'days' }, h('label', {}, all, h('b', {}, 'كل الأيام')), boxes.map(b => h('label', {}, b, DOW[b.value]))));
+    box.read = () => { const l = boxes.filter(b => b.checked).map(b => +b.value); return l.length ? { days: ruleText(freq, l) } : { err: 'علم على يوم واحد على الأقل' }; };
+  } else if (freq === MONTHLY) {
+    const rows = h('div', {});
+    const add = d => {
+      const day = h('input', { type: 'text', class: 'ltr', autocomplete: 'off', maxlength: '4', placeholder: 'اليوم', 'aria-label': 'اليوم' }); day.value = d;
+      const row = h('div', { class: 'yrow' }, day, h('button', { type: 'button', onclick: () => { row.remove(); if (!rows.children.length) add(''); changed(); } }, 'حذف'));
+      rows.append(row); return day;
+    };
+    if (first.length) first.forEach(add); else add('');
+    box.append(rows, h('div', { class: 'bar' }, h('button', { type: 'button', onclick: () => { add('').focus(); changed(); } }, 'إضافة يوم')));
+    box.read = () => {
+      const all = [...rows.children].map(x => { const el = x.children[0], v = el.value.trim(), l = parseRule(freq, v); return { el, v, d: l && l.length === 1 ? l[0] : null }; });
+      const bad = all.find(x => x.d === null); if (bad) return { err: bad.v ? err : 'اكتب اليوم في كل سطر', el: bad.el };
+      const l = parseRule(freq, all.map(x => x.d).join(',')), x = l.filter(d => d > 28); return { days: ruleText(freq, l), warn: x.length ? x : null };
+    };
+  } else {
+    const rows = h('div', {});
+    const add = (d, m) => {
+      const day = h('input', { type: 'text', class: 'ltr', autocomplete: 'off', maxlength: '4', placeholder: 'اليوم', 'aria-label': 'اليوم' }); day.value = d;
+      const mon = h('select', { 'aria-label': 'الشهر' }, MONTHS.map((n, k) => h('option', { value: String(k + 1) }, n))); mon.value = m;
+      const row = h('div', { class: 'yrow' }, day, mon, h('button', { type: 'button', onclick: () => { row.remove(); if (!rows.children.length) add('', 1); changed(); } }, 'حذف'));
+      rows.append(row); return day;
+    };
+    if (first.length) for (const [d, m] of first) add(d, m); else add('', 1);
+    box.append(rows, h('div', { class: 'bar' }, h('button', { type: 'button', onclick: () => { add('', 1).focus(); changed(); } }, 'إضافة تاريخ'),
+      [['نصف سنوي (آخر يوم)', [6, 12]], ['ربع سنوي (آخر يوم من كل ربع)', [3, 6, 9, 12]]].map(([t, list]) => h('button', { type: 'button', onclick: () => { rows.replaceChildren(); for (const m of list) add(0, m); changed(); } }, t))));
+    box.read = () => {
+      const all = [...rows.children].map(x => { const [d, m] = [x.children[0].value.trim(), +x.children[1].value]; return [d, m, d && parseRule(YEARLY, d + '/' + m)]; });
+      const bad = all.find(x => !x[2]);
+      if (bad) {
+        const n = +latin(bad[0]);
+        return { err: !bad[0] ? 'اكتب اليوم في كل سطر' : n > monthLen(2024, bad[1]) && n <= 31 ? `شهر ${MONTHS[bad[1] - 1]} مفيهوش يوم ${n}. لو قصدك آخر يوم اكتب 0` : err };
+      }
+      const l = all.map(x => x[2][0]), feb = l.some(([d, m]) => d === 29 && m === 2);
+      return { days: ruleText(freq, parseRule(freq, ruleText(freq, l))), feb };
+    };
+  }
+  return box;
+}
+
+/* إضافة أو تعديل جدولة. tx: حركة مالية هتتعمل لها جدولة جديدة وتتربط بأقرب استحقاق */
+function schForm(mode, old, tx) {
+  const day = tx && +tx.date.slice(8), s = old || (tx ? { ...tx, freq: MONTHLY, days: String(day === monthLen(+tx.date.slice(0, 4), +tx.date.slice(5, 7)) ? 0 : day), start: tx.date, end: '' }
+    : { note: '', type: OUT, item: '', amount: '', freq: MONTHLY, days: '', start: today(), end: '' });
+  const e = { note: errBox(), item: errBox(), amount: errBox(), days: errBox(), start: errBox(), end: errBox(), all: errBox() };
+  const linked = !!old && old.dues.some(d => d.txs.length);
+  const item = makeCombo('s-item', false);
+  const fill = want => item.set(Store.items.filter(i => i.type === type.value && (i.status === ACTIVE || i.name === s.item)).map(i => i.name), want);
+  const type = segment('stype', [IN, OUT], s.type, () => fill(''), linked || !!tx); fill(s.item);
+  const note = h('input', { type: 'text', id: 's-note', autocomplete: 'off', maxlength: '500' }); note.value = s.note;
+  const amount = h('input', { type: 'text', id: 's-amount', class: 'ltr', inputmode: 'decimal', autocomplete: 'off' }); amount.value = s.amount;
+  const start = makeDateInput(s.start, 's-start'), end = makeDateInput(s.end, 's-end'), at = { start: s.start, end: s.end };
+  const kept = { [s.freq]: s.days }, warn = h('div', { class: 'warn' }), next = h('div', { class: 'next', role: 'status' }), slot = h('div', {});
+  let rule;
+  const preview = () => {
+    const v = rule.read(), out = [];
+    warn.hidden = !v.warn && !v.feb;
+    if (v.warn) warn.textContent = `يوم ${v.warn.join(' و')} مش موجود في كل الشهور، فالشهور اللي عدد أيامها أقل مش هيتسجل فيها استحقاق. لو قصدك آخر الشهر اكتب 0، واللي قبله \u200E-1، واللي قبلهم \u200E-2.`;
+    if (v.feb) warn.textContent = 'يوم 29 فبراير موجود في السنة الكبيسة فقط، وباقي السنين مش هيتسجل فيها استحقاق. لو قصدك آخر يوم في فبراير اكتب 0.';
+    if (v.err || !at.start) { next.hidden = true; return []; }
+    const list = datesOf({ freq: freq.value, days: v.days, start: at.start, end: at.end });
+    next.hidden = false; out.push(h('b', {}, describe(freq.value, v.days)), h('br'));
+    if (!list.length) out.push('مفيش مواعيد لحد سنة قادمة بالقاعدة والتواريخ دي.');
+    else {
+      out.push(`عدد المواعيد لحد سنة قادمة: ${list.length}. أولها: `, list.slice(0, 4).flatMap((x, i) => [i ? '، ' : '', dt(x)]));
+      const past = list.filter(x => x < today()).length;
+      if (past && !old) out.push(h('br'), `منها ${past} ميعاد فات بالفعل.`);
+      if (tx) out.push(h('br'), 'الحركة هتتربط باستحقاق يوم ', dt(nearest(list, tx.date)));
+    }
+    next.replaceChildren(...out.flat()); return list;
+  };
+  const build = () => { rule = makeRule(freq.value, kept[freq.value] || '', () => { const v = rule.read(); if (v.days) kept[freq.value] = v.days; preview(); }); slot.replaceChildren(rule); preview(); };
+  const freq = segment('sfreq', [WEEKLY, MONTHLY, YEARLY], s.freq, build);
+  for (const [k, x] of [['start', start], ['end', end]]) x.addEventListener('change', () => { const t = x.querySelector('input'); at[k] = parseDate(t.value) || ''; preview(); });
+  build();
+  const box = (label, id, el, err, hint) => h('div', { class: 'field' }, h('label', { for: id }, label), el, hint && h('div', { class: 'hint' }, hint), err);
+  const d = modal(tx ? `جدولة جديدة للحركة رقم ${tx.id}` : old ? `تعديل جدولة رقم ${old.id}` : 'إضافة جدولة', [
+    field('النوع', type), field('البيان', note, e.note), h('div', { class: 'pair' }, field('البند', item.input, e.item), field('القيمة المتكررة (ريال)', amount, e.amount)),
+    field('التكرار', freq), h('div', { class: 'field' }, h('span', {}, 'أيام التكرار'), slot, warn, e.days),
+    h('div', { class: 'pair' }, box('تاريخ البداية', 's-start', start, e.start), box('تاريخ النهاية (اختياري)', 's-end', end, e.end, 'سيبه فاضي لو مستمرة بدون نهاية')), next,
+    old && h('div', { class: 'hint' }, 'التعديل بيتطبق على استحقاقات النهارده وبعده. المربوطة بحركات بتفضل زي ما هي. ولو غيرت تاريخ البداية، القديم غير المربوط بيتحسب من جديد.'), e.all].filter(Boolean),
+    [h('button', { class: 'main' }, 'حفظ'), cancelBtn()], async () => {
+      const v = rule.read(), n = { note: note.value.trim(), type: type.value, item: item.value, amount: parseAmount(amount.value), freq: freq.value, days: v.days, start: start.value, end: end.value };
+      const badEnd = !n.end && end.querySelector('input').value.trim();
+      e.note.textContent = n.note ? '' : 'اكتب بيان الجدولة'; e.item.textContent = n.item ? '' : 'اختار البند من القائمة'; e.amount.textContent = n.amount ? '' : 'اكتب قيمة أكبر من صفر';
+      e.days.textContent = v.err || ''; e.start.textContent = n.start ? '' : 'اكتب تاريخ بداية صحيح، مثال: 15/4/2026';
+      e.end.textContent = badEnd ? 'التاريخ غير صحيح' : n.end && n.start && n.end < n.start ? 'تاريخ النهاية لازم يكون بعد البداية' : '';
+      const bad = !n.note ? note : !n.item ? item : !n.amount ? amount : v.err ? v.el || slot.querySelector('input') : !n.start ? start.querySelector('input') : e.end.textContent ? end.querySelector('input') : null;
+      if (bad) return bad.focus();
+      if (tx && !datesOf(n).length) { e.all.textContent = 'مفيش استحقاق ممكن الحركة تتربط بيه. راجع أيام التكرار والتواريخ.'; return; }
+      let id;
+      if (await run(e.all, async () => { id = old ? await Actions.editSch(old, n) : await Actions.addSch(n, tx); },
+        () => `تم الحفظ. عدد استحقاقات الجدولة: ${Store.sch.find(x => x.id === id).dues.length}`)) {
+        if (current === 'sch') { Screens.sch.grid.sel = id; Screens.sch.grid.mark(); }
+        d.close(); openSch(id);
+      }
+    });
+  note.focus();
+}
+
+function openSch(id) {
+  const s = Store.sch.find(x => x.id === id); if (!s) return;
+  const rows = s.dues.map(d => h('tr', {}, h('td', {}, refBtn(d.id, () => openDue(d.id))), h('td', {}, dt(d.date)), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)),
+    h('td', {}, d.txs.length ? d.txs.flatMap(t => refBtn(t.id, () => txForm('view', t))) : '-'), h('td', {}, stBadge(statusOf(d)))));
+  const box = h('div', { class: 'box' }, table(['رقم الاستحقاق', 'التاريخ', 'القيمة', 'المربوط', 'الحركات المالية', 'الحالة'], rows));
+  wide(modal(`عرض جدولة رقم ${s.id}`, [
+    facts([['البيان', s.note], ['النوع', h('span', { class: s.type === IN ? 'in' : 'out' }, s.type)], ['البند', s.item], ['القيمة المتكررة (ريال)', num(s.amount)], ['التكرار', s.rule],
+      ['البداية', dt(s.start)], ['النهاية', s.end ? dt(s.end) : 'بدون نهاية'], ['وقت التسجيل', dt(s.rec)]]),
+    h('div', {}, h('b', {}, `الاستحقاقات (${s.dues.length})`)), s.dues.length ? box : h('div', { class: 'hint' }, 'مفيش استحقاقات لحد سنة قادمة.')], viewBtns(() => schForm('edit', s))));
+  const at = s.dues.findIndex(d => !['done', 'over'].includes(statusOf(d)));
+  if (at > 0) box.scrollTop = rows[at].offsetTop - 80;
+}
+
+function openDue(id) {
+  const d = Store.dueBy.get(id); if (!d) return;
+  const err = errBox(), s = d.plan;
+  const rows = d.txs.map(t => h('tr', {}, h('td', {}, refBtn(t.id, () => txForm('view', t))), h('td', {}, dt(t.date)), h('td', { class: 'w' }, t.note || t.item), h('td', {}, num(t.amount)),
+    h('td', {}, h('button', { type: 'button', onclick: async () => { if (await run(err, () => Actions.unlink(t), 'تم فك الربط')) { dlg.close(); openDue(id); } } }, 'فك الربط'))));
+  const to = fn => e => { e.target.closest('dialog').close(); fn(); };
+  const dlg = wide(modal(`عرض استحقاق رقم ${d.id}`, [
+    facts([['رقم الجدولة', refBtn(s.id, () => openSch(s.id))], ['البيان', s.note], ['النوع', h('span', { class: s.type === IN ? 'in' : 'out' }, s.type)], ['البند', s.item],
+      ['تاريخ الاستحقاق', dt(d.date)], ['الحالة', stBadge(statusOf(d))], ['قيمة الاستحقاق (ريال)', num(d.amount)], ['إجمالي المربوط', num(d.paid)],
+      d.paid > d.amount ? ['الزيادة', num(Math.round((d.paid - d.amount) * 100) / 100)] : ['المتبقي', num(d.left)]]),
+    h('div', {}, h('b', {}, `الحركات المالية المربوطة (${d.txs.length})`)),
+    rows.length ? h('div', { class: 'box' }, table(['رقم الحركة', 'التاريخ', 'البيان', 'المبلغ', ''], rows)) : h('div', { class: 'hint' }, 'مفيش حركات مربوطة بالاستحقاق ده لسه.'), err],
+    [h('button', { type: 'button', class: 'main', onclick: to(() => txForm('add', null, d)) }, 'تسجيل حركة'), h('button', { type: 'button', onclick: to(() => pickTx(d)) }, 'ربط بحركة موجودة'), cancelBtn('إغلاق')]));
+}
+
+/* اختيار حركات مالية مسجلة وربطها باستحقاق */
+function pickTx(d) {
+  const far = t => Math.abs(Date.parse(t.date) - Date.parse(d.date)), err = errBox(), on = new Set();
+  const all = Store.tx.filter(t => t.due === '' && t.type === d.plan.type).sort((a, b) => (b.item === d.plan.item) - (a.item === d.plan.item) || far(a) - far(b));
+  const q = h('input', { type: 'search', placeholder: 'بحث برقم الحركة أو البند أو البيان أو المبلغ أو التاريخ', 'aria-label': 'بحث في الحركات' }), box = h('div', { class: 'box' }), sum = h('div', { class: 'next', role: 'status' });
+  const tell = () => sum.replaceChildren('قيمة الاستحقاق: ', num(d.amount), ' | المربوط بعد الاختيار: ', num(total([...d.txs, ...on])));
+  const draw = () => {
+    const k = norm(q.value.trim()), list = all.filter(t => !k || norm([t.id, t.item, t.note, t.amount, money(t.amount), showDate(t.date)].join(' ')).includes(k));
+    box.replaceChildren(!list.length ? h('div', { class: 'empty' }, all.length ? 'مفيش نتائج بالبحث ده.' : `مفيش حركات من نوع ${d.plan.type} غير مربوطة.`) : table(['', 'رقم', 'التاريخ', 'البند', 'البيان', 'المبلغ'], list.slice(0, 100).map(t => {
+      const c = h('input', { type: 'checkbox', 'aria-label': `اختيار الحركة ${t.id}`, onchange: () => { c.checked ? on.add(t) : on.delete(t); tr.classList.toggle('on', c.checked); tell(); } }); c.checked = on.has(t);
+      const tr = h('tr', { class: c.checked ? 'on' : '', onclick: e => { if (e.target !== c) c.click(); } }, h('td', {}, c), h('td', {}, String(t.id)), h('td', {}, dt(t.date)), h('td', {}, t.item), h('td', { class: 'w' }, t.note), h('td', {}, num(t.amount)));
+      return tr;
+    })), list.length > 100 ? h('div', { class: 'hint', style: 'padding:8px' }, `ظاهر أول 100 من ${list.length}. استخدم البحث للوصول للباقي.`) : '');
+  };
+  q.addEventListener('input', draw); draw(); tell();
+  const dlg = wide(modal(`ربط حركات بالاستحقاق رقم ${d.id}`, [facts([['البيان', d.plan.note], ['تاريخ الاستحقاق', dt(d.date)]]), q, box, sum, err], [h('button', { class: 'main' }, 'ربط'),
+    h('button', { type: 'button', onclick: () => { dlg.close(); openDue(d.id); } }, 'إلغاء')], async () => {
+    if (!on.size) { err.textContent = 'اختار حركة واحدة على الأقل'; return; }
+    if (await run(err, () => Actions.link([...on], d), 'تم الربط')) { dlg.close(); openDue(d.id); }
+  }));
+}
+
+/* زر الجدولة في شاشة الحركات: جدولة جديدة، أو ربط باستحقاق في جدولة موجودة */
+function linkForm(t) {
+  if (t.due !== '') return openDue(t.due);
+  const err = errBox(), box = h('div', { class: 'box' }), plans = plansOf(t.type).sort((a, b) => (b.item === t.item) - (a.item === t.item) || a.id - b.id);
+  let due = null;
+  const show = () => {
+    const s = plans.find(x => planName(x) === plan.value); due = null; box.hidden = !s; if (!s) return;
+    due = nearest(s.dues.filter(d => !d.txs.length), t.date, d => d.date) || nearest(s.dues, t.date, d => d.date) || null;
+    let chosen;
+    box.replaceChildren(!s.dues.length ? h('div', { class: 'empty' }, 'الجدولة دي مفيهاش استحقاقات.') : table(['', 'رقم الاستحقاق', 'التاريخ', 'القيمة', 'المربوط', 'الحالة'], s.dues.map(d => {
+      const c = h('input', { type: 'radio', name: 'due', 'aria-label': `استحقاق ${d.id}`, onchange: () => { due = d; [...tr.parentNode.children].forEach(x => x.classList.toggle('on', x === tr)); } }); c.checked = d === due;
+      const tr = h('tr', { class: d === due ? 'on' : '', onclick: e => { if (e.target !== c) c.click(); } }, h('td', {}, c), h('td', {}, String(d.id)), h('td', {}, dt(d.date)), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)), h('td', {}, stBadge(statusOf(d))));
+      if (d === due) chosen = tr; return tr;
+    })));
+    if (chosen) box.scrollTop = chosen.offsetTop - 80;
+  };
+  const plan = makeCombo('l-plan', false, { none: 'مفيش جدولة من النوع ده', onchange: () => show() });
+  const d = wide(modal(`جدولة الحركة رقم ${t.id}`, [facts([['البند', t.item], ['البيان', t.note || '-'], ['التاريخ', dt(t.date)], ['المبلغ (ريال)', num(t.amount)]]),
+    ...(plans.length ? [field('الجدولة اللي هتتربط بيها', plan.input), box] : [h('div', { class: 'hint' }, `مفيش جدولة من نوع ${t.type} لسه. اعمل جدولة جديدة من الحركة دي.`)]), err],
+    [plans.length && h('button', { class: 'main' }, 'ربط'), h('button', { type: 'button', class: plans.length ? '' : 'main', onclick: () => { d.close(); schForm('add', null, t); } }, 'جدولة جديدة'), cancelBtn()].filter(Boolean), async () => {
+      if (!plans.length) return;
+      if (!due) { err.textContent = plan.value ? 'اختار الاستحقاق' : 'اختار الجدولة من القائمة'; return; }
+      const id = due.id; if (await run(err, () => Actions.link([t], due), 'تم الربط')) { d.close(); openDue(id); }
+    }));
+  if (plans.length) { plan.set(plans.map(planName), planName(plans[0])); plan.focus(); } else box.hidden = true;
+}
+
+/* ================= الشاشات ================= */
+function makeHome() {
+  const r = { period: 'month', st: new Set(), full: new Set() };
+  const ends = { eom: ['حتى نهاية هذا الشهر', () => { const n = today(); return `${n.slice(0, 8)}${pad(monthLen(+n.slice(0, 4), +n.slice(5, 7)))}`; }], month: ['خلال شهر', () => addMonths(today(), 1)],
+    eoy: ['حتى نهاية هذه السنة', () => today().slice(0, 4) + '-12-31'], year: ['خلال سنة', horizon] };
+  const periods = Object.entries(ends).map(([k, [label]]) => h('button', { class: 'chip', 'data-k': k, onclick: () => { r.period = k; r.full.clear(); r.render(); } }, label));
+  const chip = (k, label) => h('button', { class: 'chip', 'data-k': k, onclick: () => { if (!k) r.st.clear(); else r.st.has(k) ? r.st.delete(k) : r.st.add(k); r.full.clear(); r.render(); } }, k ? h('span', { class: 'st ' + k }, label) : label, h('span', { class: 'n' }));
+  const chips = [chip('', 'كل الحالات'), ...['late', 'near', 'wait', 'part', 'done', 'over'].map(k => chip(k, ST[k]))];
+  const out = h('div', {}), until = h('span', { class: 'hint', style: 'margin:0' });
+  r.el = h('section', { class: 'screen report home' }, h('div', { class: 'bar' }, h('span', { class: 'lbl' }, 'الفترة'), periods, until), h('div', { class: 'bar' }, h('span', { class: 'lbl' }, 'الحالة'), chips), out);
+  const settled = k => k === 'done' || k === 'over';
+  const section = (type, title, cls, list) => {
+    // اللي محتاج متابعة الأول بالأقدم، وبعده اللي تم بالأحدث
+    const rows = list.filter(x => x.d.plan.type === type).sort((a, b) => settled(a.k) - settled(b.k) || (a.d.date < b.d.date ? -1 : a.d.date > b.d.date ? 1 : a.d.id - b.d.id) * (settled(a.k) ? -1 : 1));
+    const shown = r.full.has(type) ? rows : rows.slice(0, 100);
+    return h('section', {}, h('div', { class: 'cap' }, h('h2', { class: cls }, title), h('span', {}, `${rows.length} استحقاق | القيمة `, num(total(rows.map(x => x.d))), ' | المتبقي ', h('b', {}, num(total(rows.map(x => ({ amount: x.d.left }))))))),
+      rows.length ? table(['رقم الاستحقاق', 'رقم الجدولة', 'التاريخ', 'البيان', 'القيمة', 'المربوط', 'الحالة'], shown.map(({ d, k }) => h('tr', { ondblclick: () => openDue(d.id) },
+        h('td', {}, refBtn(d.id, () => openDue(d.id))), h('td', {}, refBtn(d.sch, () => openSch(d.sch))), h('td', {}, dt(d.date)), h('td', { class: 'w' }, d.plan.note), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)), h('td', {}, stBadge(k)))))
+        : h('div', { class: 'empty' }, 'مفيش استحقاقات بالفترة والحالة المختارة.'),
+      rows.length > shown.length && h('div', { class: 'more' }, h('button', { onclick: () => { r.full.add(type); r.render(); } }, `تحميل الكل (${rows.length})`)));
+  };
+  r.render = () => {
+    const end = ends[r.period][1](), all = Store.dues.filter(d => d.date <= end).map(d => ({ d, k: statusOf(d) })), n = Map.groupBy(all, x => x.k);
+    until.replaceChildren('لحد ', dt(end), '، ومعاها كل اللي فات');
+    for (const b of periods) b.setAttribute('aria-pressed', String(b.dataset.k === r.period));
+    for (const b of chips) { const k = b.dataset.k; b.setAttribute('aria-pressed', String(k ? r.st.has(k) : !r.st.size)); b.querySelector('.n').textContent = k ? n.get(k)?.length || 0 : all.length; }
+    if (!Store.sch.length) return out.replaceChildren(h('div', { class: 'empty' }, h('p', {}, 'مفيش جدولة لسه. ضيف أول جدولة، والاستحقاقات هتظهر هنا.'), h('button', { class: 'main', onclick: () => schForm('add') }, 'إضافة جدولة')));
+    const list = all.filter(x => !r.st.size || r.st.has(x.k));
+    out.replaceChildren(h('div', { class: 'two' }, section(IN, 'الإيرادات', 'in', list), section(OUT, 'المصروفات', 'out', list)));
+  };
+  return r;
+}
+
+const num = (n, cls = '') => h('span', { class: 'num ' + cls }, money(n));
+function makeReport() {
+  const r = { key: 'month' }, now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const presets = { month: ['هذا الشهر', new Date(y, m, 1), new Date(y, m + 1, 0)], prev: ['الشهر الماضي', new Date(y, m - 1, 1), new Date(y, m, 0)],
+    three: ['آخر 3 شهور', new Date(y, m - 2, 1), new Date(y, m + 1, 0)], year: ['هذه السنة', new Date(y, 0, 1), new Date(y, 11, 31)] };
+  const from = makeDateInput(isoLocal(presets.month[1]), 'r-from'), to = makeDateInput(isoLocal(presets.month[2]), 'r-to');
+  const out = h('div', { style: 'display:grid;gap:14px' });
+  const quick = Object.values(presets).map(([t, a, b]) => h('button', { onclick: () => { from.value = isoLocal(a); to.value = isoLocal(b); r.render(); } }, t));
+  quick.push(h('button', { onclick: () => {
+    const ds = Store.tx.map(t => t.date).sort(); if (!ds.length) return;
+    from.value = ds[0]; to.value = ds.at(-1); r.render();
+  } }, 'كل الحركات'));
+  from.addEventListener('change', () => r.render()); to.addEventListener('change', () => r.render());
+  r.el = h('section', { class: 'screen report' }, h('div', { class: 'period' },
+    h('div', { class: 'field' }, h('label', { for: 'r-from' }, 'من تاريخ'), from), h('div', { class: 'field' }, h('label', { for: 'r-to' }, 'إلى تاريخ'), to),
+    h('div', { class: 'bar' }, quick)), out);
+  r.render = () => {
+    const a = from.value, b = to.value;
+    if (!a || !b || a > b) return out.replaceChildren(h('div', { class: 'err', role: 'alert' }, !a || !b ? 'اكتب تاريخ البداية والنهاية بشكل صحيح.' : 'تاريخ البداية لازم يكون قبل تاريخ النهاية.'));
+    const rows = Store.tx.filter(t => t.date >= a && t.date <= b), by = Map.groupBy(rows, t => t.item);
+    const tin = total(rows.filter(t => t.type === IN)), tout = total(rows.filter(t => t.type === OUT)), net = Math.round((tin - tout) * 100) / 100;
+    const table = (type, title, sum, cls) => {
+      const list = Store.items.filter(i => i.type === type && (i.status === ACTIVE || by.has(i.name))).map(i => [i.name, by.get(i.name) || []]);
+      return h('section', {}, h('h2', { class: cls }, title), h('table', {},
+        h('thead', {}, h('tr', {}, h('th', {}, 'البند'), h('th', {}, 'عدد الحركات'), h('th', {}, 'الإجمالي'))),
+        h('tbody', {}, list.map(([n, l]) => h('tr', {}, h('td', {}, n), h('td', {}, String(l.length)), h('td', {}, num(total(l)))))),
+        h('tfoot', {}, h('tr', {}, h('td', {}, 'الإجمالي'), h('td', {}, String(list.reduce((s, x) => s + x[1].length, 0))), h('td', {}, num(sum))))));
+    };
+    out.replaceChildren(
+      h('div', { class: 'sum' }, h('div', {}, h('span', {}, 'إجمالي الإيرادات (ريال)'), h('b', {}, num(tin, 'in'))),
+        h('div', {}, h('span', {}, 'إجمالي المصروفات (ريال)'), h('b', {}, num(tout, 'out'))), h('div', {}, h('span', {}, 'الصافي (ريال)'), h('b', {}, num(net, net < 0 ? 'out' : '')))),
+      h('div', { class: 'two' }, table(IN, 'الإيرادات', tin, 'in'), table(OUT, 'المصروفات', tout, 'out')));
+  };
+  return r;
+}
+
+const Screens = {
+  home: { label: 'الرئيسية', report: makeHome() },
+  tx: { label: 'الحركات', grid: new Grid({
+    id: 'id', multi: true, rows: () => Store.tx, sort: { key: 'id', dir: -1 }, emptyText: 'مفيش حركات لسه. اضغط "إضافة" لتسجيل أول حركة.',
+    columns: [{ key: 'id', label: 'رقم', type: 'int', w: 80 }, { key: 'date', label: 'التاريخ', type: 'date', w: 115 }, { key: 'type', label: 'النوع', w: 95 },
+      { key: 'item', label: 'البند', w: 180 }, { key: 'amount', label: 'المبلغ', type: 'money', w: 110 }, { key: 'note', label: 'البيان', min: 230 },
+      { key: 'sch', label: 'رقم الجدولة', type: 'ref', w: 125, open: id => openSch(id) }, { key: 'due', label: 'رقم الاستحقاق', type: 'ref', w: 135, open: id => openDue(id) }, 
+      { key: 'msg', label: 'رابط الرسالة', type: 'link', w: 125 }, { key: 'doc', label: 'رابط المستند', type: 'link', w: 125 }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155 }],
+    totals: l => [`${l.length} حركة | إيرادات `, num(total(l.filter(t => t.type === IN))), ' | مصروفات ', num(total(l.filter(t => t.type === OUT)))],
+    onAdd: () => txForm('add'), onView: t => txForm('view', t), onEdit: t => txForm('edit', t), onCopy: t => txForm('add', t), onLink: t => linkForm(t),
+    onDelete: list => {
+      if (list.length === 1) {
+        const t = list[0];
+        return confirmDelete('حذف حركة', [`هتحذف الحركة رقم ${t.id}: ${t.type}، ${t.item}، بمبلغ `, num(t.amount), ' ريال. الحذف نهائي.'], () => Actions.deleteTx(list));
+      }
+      const sum = type => num(total(list.filter(t => t.type === type)));
+      const ids = list.map(t => t.id).sort((a, b) => a - b), more = ids.length - 30;
+      confirmDelete('حذف الحركات المحددة', [`عدد الحركات اللي هتتحذف: ${list.length}`, h('br'), 'إيرادات: ', sum(IN), ' ريال، مصروفات: ', sum(OUT), ' ريال', h('br'),
+        `أرقام الحركات: ${ids.slice(0, 30).join('، ')}${more > 0 ? ` و${more} غيرها` : ''}`, h('br'), h('b', {}, 'الحذف نهائي.')], () => Actions.deleteTx(list));
+    }
+  }) },
+  sch: { label: 'الجدولة', grid: new Grid({
+    id: 'id', multi: true, rows: () => Store.sch, sort: { key: 'id', dir: -1 }, emptyText: 'مفيش جدولة لسه. اضغط "إضافة" لتسجيل أول جدولة.',
+    columns: [{ key: 'id', label: 'رقم', type: 'int', w: 80 }, { key: 'note', label: 'البيان', min: 200 }, { key: 'type', label: 'النوع', w: 95 }, { key: 'item', label: 'البند', w: 170 }, { key: 'amount', label: 'القيمة', type: 'money', w: 110 },
+      { key: 'rule', label: 'التكرار', min: 200 }, { key: 'start', label: 'البداية', type: 'date', w: 115 }, { key: 'end', label: 'النهاية', type: 'date', w: 115 },
+      { key: 'next', label: 'الاستحقاق القادم', type: 'date', w: 150 }, { key: 'late', label: 'عدد المتأخر', type: 'int', w: 125 }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155 }],
+    totals: l => [`${l.length} جدولة`], onAdd: () => schForm('add'), onView: s => openSch(s.id), onEdit: s => schForm('edit', s),
+    onDelete: list => {
+      const s = list[0], one = list.length === 1, dues = list.flatMap(x => x.dues), n = dues.reduce((x, d) => x + d.txs.length, 0);
+      const ids = list.map(x => x.id).sort((a, b) => a - b), more = ids.length - 30;
+      confirmDelete(one ? 'حذف جدولة' : 'حذف الجدولات المحددة', [one ? `هتحذف الجدولة رقم ${s.id} (${s.note}) ومعاها ${dues.length} استحقاق.` : `عدد الجدولات اللي هتتحذف: ${list.length}، ومعاها ${dues.length} استحقاق.`, h('br'),
+        ...(one ? [] : [`أرقام الجدولات: ${ids.slice(0, 30).join('، ')}${more > 0 ? ` و${more} غيرها` : ''}`, h('br')]),
+        n ? `الحركات المالية المربوطة بيها (${n}) هتفضل موجودة، بس هتبقى غير مجدولة.` : 'مفيش حركات مالية مربوطة بيها.', h('br'), h('b', {}, 'الحذف نهائي.')], () => Actions.deleteSch(list));
+    }
+  }) },
+  report: { label: 'التقرير', report: makeReport() },
+  items: { label: 'البنود', grid: new Grid({
+    id: 'name', rows: () => Store.items, sort: { key: 'type', dir: 1 }, emptyText: 'مفيش بنود لسه. اضغط "إضافة" لتسجيل أول بند.',
+    columns: [{ key: 'name', label: 'البند' }, { key: 'type', label: 'النوع', w: 160 }, { key: 'status', label: 'الحالة', w: 160 }],
+    totals: l => [`${l.length} بند`], onAdd: () => itemForm('add'), onView: i => itemForm('view', i), onEdit: i => itemForm('edit', i),
+    onDelete: ([i]) => confirmDelete('حذف بند', `هتحذف البند "${i.name}". الحذف نهائي.`, () => Actions.deleteItem(i))
+  }) }
+};
+let current = null;
+function go(name) {
+  current = name; closePopup();
+  const s = Screens[name];
+  $('main').replaceChildren((s.grid || s.report).el);
+  (s.grid || s.report).render();
+  for (const b of $('nav').children) b.dataset.s === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+}
+function refreshAll() { Store.derive(); if (current) { const s = Screens[current]; (s.grid || s.report).render(); } status(); }
+/* حالة الرفع أعلى الشاشة */
+function countText(ops) {
+  const n = ops.reduce((s, o) => s + o.n, 0), [one, two, few, many] = ops.every(o => o.kind === 'tx') ? ['حركة واحدة', 'حركتين', 'حركات', 'حركة'] : ['تعديل واحد', 'تعديلين', 'تعديلات', 'تعديل'];
+  return n === 1 ? one : n === 2 ? two : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? few : many}`;
+}
+function status() {
+  if (!current) return;
+  const q = Store.queue, e = Store.err, net = e instanceof NetError;
+  const [cls, icon, text] = e && q.length ? [net ? 'up wait' : 'bad', CROSS, net ? `الاتصال مقطوع. ${countText(q)} في انتظار الرفع` : `الرفع متوقف. ${countText(q)} في انتظار الرفع`]
+    : Store.lost.length ? ['bad', CROSS, `${countText(Store.lost.map(() => ({ n: 1 })))} لم يتم رفعه`]
+    : q.length ? ['up', AGAIN, `جاري رفع ${countText(q)}...`]
+    : e ? ['bad', CROSS, net ? 'الاتصال مقطوع. المعروض آخر نسخة محفوظة' : 'تعذر تحديث البيانات']
+    : Store.running && Store.need ? ['read', AGAIN, 'جاري التأكد من آخر البيانات...'] : ['ok', CHECK, 'تم رفع جميع البيانات'];
+  const el = $('status');
+  if (el.dataset.t !== cls + text) { const i = svg(icon); if (!(e && q.length)) i.classList.add('ic'); el.dataset.t = cls + text; el.className = cls; el.replaceChildren(i, text); }
+  $('syncBtn').hidden = !(q.length || Store.lost.length || e);
+}
+function syncInfo() {
+  const e = Store.err, q = Store.queue, lost = Store.lost, li = o => h('li', {}, o.label, h('div', { class: 'hint', style: 'margin:0' }, showDate(o.at), o.why ? ` | السبب: ${o.why}` : ''));
+  const d = wide(modal('حالة الرفع', [
+    e && h('div', { class: 'err' }, e.message, e.list?.length ? h('ul', { class: 'ops' }, e.list.map(x => h('li', {}, x))) : ''),
+    lost.length > 0 && h('div', {}, h('b', {}, `ما اترفعش (${lost.length})`), h('div', { class: 'hint' }, 'البيانات دي اتغيرت في جوجل شيت قبل الرفع. راجعها وسجلها تاني لو لسه محتاجها.'), h('ul', { class: 'ops' }, lost.map(li))),
+    q.length > 0 && h('div', {}, h('b', {}, `في انتظار الرفع (${q.length})`), h('div', { class: 'hint' }, 'محفوظة على الجهاز ده، وبتترفع تلقائي.'), h('ul', { class: 'ops' }, q.slice(0, 100).map(li))),
+    !e && !q.length && !lost.length && h('div', {}, 'تم رفع جميع البيانات.')].filter(Boolean),
+    [(q.length || e) && h('button', { type: 'button', class: 'main', onclick: () => { d.close(); Store.work(!q.length); } }, q.length ? 'ارفع دلوقتي' : 'حاول تاني'),
+      lost.length > 0 && h('button', { type: 'button', onclick: () => { Store.lost = Store.lost.filter(x => !lost.includes(x)); Store.saveQueue(); d.close(); status(); } }, 'مسح القائمة'), cancelBtn('إغلاق')].filter(Boolean)));
+}
+document.querySelector('header').append(h('button', { class: 'ghost', id: 'syncBtn', hidden: true, onclick: syncInfo }, 'تفاصيل'));
+document.querySelector('header').append(h('button', { class: 'ghost', id: 'refresh', hidden: true, onclick: () => reload(false) }, 'تحديث'));
+document.querySelector('header').append(h('button', { class: 'ghost', id: 'linkBtn', hidden: true, onclick: () => linkGate() }, 'بيانات الربط'));
+$('nav').append(...Object.entries(Screens).map(([k, s]) => h('button', { 'data-s': k, onclick: () => go(k) }, s.label)));
+
+/* ================= الفتح والربط بجوجل شيت ================= */
+function gate(title, text, buttons = [], list) {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  closePopup(); current = null; $('nav').hidden = $('refresh').hidden = $('linkBtn').hidden = $('syncBtn').hidden = true; $('status').replaceChildren(); $('status').className = $('status').dataset.t = '';
+  $('main').replaceChildren(h('div', { class: 'gate' }, h('h2', {}, title), h('p', {}, text), list?.length ? h('ul', {}, list.map(x => h('li', {}, x))) : '', h('div', { class: 'bar' }, buttons)));
+}
+const retryBtn = () => h('button', { class: 'main', onclick: () => start() }, 'حاول تاني');
+const linkBtn = () => h('button', { onclick: linkGate }, 'بيانات الربط');
+function linkGate() {
+  const old = Store.link || Store.readLink(), err = errBox(); let sure = false;
+  const url = h('input', { id: 'lurl', dir: 'ltr', autocomplete: 'off', placeholder: 'https://script.google.com/macros/s/.../exec', value: old?.url || '' });
+  const key = h('input', { id: 'lkey', dir: 'ltr', type: 'password', autocomplete: 'off', value: old?.key || '' });
+  const save = async e => {
+    e.preventDefault();
+    const l = { url: url.value.trim(), key: key.value.trim() };
+    if (!EXEC.test(l.url)) { err.textContent = 'الرابط لازم يبدأ بـ https://script.google.com وينتهي بـ exec'; return url.focus(); }
+    if (!l.key) { err.textContent = 'اكتب مفتاح الربط اللي ظهر لك لما شغلت setup.'; return key.focus(); }
+    if (old && l.url !== old.url && Store.queue.length && !sure) { sure = true; err.textContent = `لسه فيه ${countText(Store.queue)} في انتظار الرفع، وهيترفع على الرابط الجديد. لو موافق اضغط "ربط" تاني.`; return; }
+    await Store.stop(); Store.saveLink(l); Store.link = l; await start(true);
+  };
+  gate('ربط التطبيق بجوجل شيت', 'الصق رابط السكريبت ومفتاح الربط. هتكتبهم مرة واحدة بس على الجهاز ده.');
+  document.querySelector('.gate .bar').replaceWith(h('form', { novalidate: true, onsubmit: save }, field('رابط السكريبت', url), field('مفتاح الربط', key), err,
+    h('div', { class: 'bar' }, h('button', { class: 'main' }, 'ربط'), old ? h('button', { type: 'button', onclick: () => { Store.link = old; start(); } }, 'إلغاء') : '')));
+}
+/* الفتح: لو فيه نسخة محفوظة بتظهر فورا، والتأكد من جوجل بيحصل في الخلفية */
+async function start(check) {
+  const fast = Store.restore() && !check;
+  const show = () => { $('nav').hidden = $('refresh').hidden = $('linkBtn').hidden = false; go('home'); status(); };
+  if (fast) { show(); Store.work(true); return; }
+  gate('جاري فتح البيانات', 'بنقرأ البيانات من جوجل شيت...');
+  const { ok } = await Store.work(true);
+  if (dead) return;
+  if (ok) { show(); return Store.synced(); }
+  if (Store.err) gate('تعذر فتح البيانات', Store.err.message, [retryBtn(), linkBtn()], Store.err.list);
+}
+Store.notify = diff => { if (dead || !current) return; if (diff) refreshAll(); else status(); };
+/* ترحيل استحقاقات السنة القادمة. بيتسجل بس لو فيه استحقاق ناقص */
+Store.synced = () => {
+  if (dead || !current || !Store.sch.some(s => missingDates(s, Store.dues).length)) return;
+  try { const n = Actions.postAll(); refreshAll(); toast(`تم ترحيل ${n} استحقاق جديد`); }
+  catch (e) { if (!(e instanceof UserError)) console.error(e); toast('استحقاقات الجدولة الجديدة لسه ما اترحلتش. ' + (e instanceof UserError ? e.message : 'اضغط "تحديث" وحاول تاني.'), true); }
+};
+async function reload(quiet) {
+  if (!current || dead) return;
+  if (quiet && !Store.err && (Store.running || Date.now() - Store.seen < 30000 || document.querySelector('dialog[open]'))) return;
+  if (!quiet) $('refresh').disabled = true;
+  try {
+    const { ok, diff } = await Store.work(true); if (!current) return;
+    if (ok && (!quiet || diff)) toast(quiet ? 'ملف جوجل شيت اتغير، وتم تحديث البيانات' : 'تم تحديث البيانات');
+    if (!ok && !quiet && Store.err) toast(Store.err.message, true);
+  } finally { $('refresh').disabled = false; }
+}
+addEventListener('focus', () => reload(true));
+addEventListener('online', () => reload(true));
+addEventListener('beforeunload', e => { if (!dead && Store.queue.length) e.preventDefault(); });
+
+/* نافذة واحدة بس بتشتغل في نفس الوقت، عشان قائمة الانتظار ما تترفعش من مكانين */
+let dead = false;
+function claim(steal) {
+  if (!navigator.locks) return Promise.resolve(true);
+  return new Promise(ok => {
+    let mine = false;
+    navigator.locks.request('darb', steal ? { steal: true } : { ifAvailable: true }, l => { if (!l) return ok(false); mine = true; ok(true); return new Promise(() => {}); })
+      .catch(e => { if (!mine) { console.warn(e); return ok(true); } dead = true; Store.stop(); otherTab(); });
+  });
+}
+function otherTab() {
+  gate('التطبيق مفتوح في نافذة تانية', 'كمل شغلك في النافذة التانية، أو انقله للنافذة دي.', [h('button', { class: 'main', onclick: () => boot(true) }, 'استخدم هنا')]);
+}
+async function boot(steal) {
+  let mine = await claim(steal);
+  if (!mine) { await new Promise(ok => setTimeout(ok, 600)); mine = await claim(); }
+  if (!mine) return otherTab();
+  dead = false; Store.link = Store.readLink();
+  if (Store.link) start(); else linkGate();
+}
+
+if (!Map.groupBy) gate('المتصفح غير مدعوم', 'افتح التطبيق من نسخة حديثة من Google Chrome أو Microsoft Edge.');
+else boot();
+</script>
+</body>
+</html>
