@@ -182,7 +182,7 @@ header .ghost{min-height:36px;padding:3px 10px;font-size:14px}
 #status:empty{display:none}
 nav{position:fixed;inset:auto 0 0 0;z-index:3;background:var(--brand);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px #1d2b3230}
 nav[hidden]{display:none}
-nav button,nav button:has(>.ic){flex:1;flex-direction:column;gap:3px;min-width:0;min-height:58px;padding:6px 2px;font-size:13px;border-bottom:0;border-top:3px solid transparent}
+nav button,nav button:has(>.ic){flex:1;flex-direction:column;gap:3px;min-width:0;min-height:58px;padding:6px 0;font-size:min(13px,3.3vw);letter-spacing:-.1px;border-bottom:0;border-top:3px solid transparent}
 nav button .ic{width:18px;height:18px}
 nav button[aria-current=page]{border-top-color:#fff;background:#2b6073}
 
@@ -287,6 +287,7 @@ const TX_HEAD = ['رقم الحركة', 'التاريخ', 'النوع', 'الب�
 const TX_COLS = 'ABCDEFGHIJ', SCH_COLS = 'ABCDEFGHIJ', DUE_COLS = 'ABCDE';
 const SCH_HEAD = ['رقم الجدولة', 'البيان', 'النوع', 'البند', 'القيمة', 'التكرار', 'أيام التكرار', 'تاريخ البداية', 'تاريخ النهاية', 'تاريخ ووقت التسجيل'];
 const DUE_HEAD = ['رقم الاستحقاق', 'رقم الجدولة', 'تاريخ الاستحقاق', 'القيمة', 'تاريخ ووقت التسجيل'];
+const VOID = 'محذوف'; // بيتكتب مكان وقت التسجيل لاستحقاق اتحذف بإيدك، عشان ميعاده ما يترحلش تاني
 const WEEKLY = 'أسبوعي', MONTHLY = 'شهري', YEARLY = 'سنوي';
 const ITEM_HEAD = ['البند', 'النوع', 'الحالة'];
 
@@ -323,8 +324,8 @@ const ICONS = {
   'تحميل 200 إضافي': DOWN, 'تحميل الكل': DOWN,
   'هذا الشهر': CAL, 'الشهر الماضي': CAL, 'آخر 3 شهور': CAL, 'هذه السنة': CAL, 'كل الحركات': 'M2 4h12M2 8h12M2 12h12',
   'الحركات': 'M4.5 14V2.5M2 5l2.5-2.5L7 5M11.5 2v11.5M9 11l2.5 2.5L14 11', 'التقرير': 'M2 14h12M4 14V9M8 14V3M12 14V6.5',
-  'الرئيسية': 'M2 7.5L8 2.5l6 5V14H9.5v-4h-3v4H2z', 'الجدولة': REPEAT, 'جدولة': REPEAT, 'جدولة جديدة': PLUS, 'إضافة جدولة': PLUS,
-  'تسجيل حركة': PLUS, 'ربط بحركة موجودة': CHAIN, 'ربط': CHAIN, 'فك الربط': CROSS, 'إضافة يوم': PLUS, 'إضافة تاريخ': PLUS, 'نصف سنوي': CAL, 'ربع سنوي': CAL,
+  'الرئيسية': 'M2 7.5L8 2.5l6 5V14H9.5v-4h-3v4H2z', 'الجدولة': REPEAT, 'جدولة': REPEAT, 'جدولة جديدة': PLUS, 'تعديل الجدولة': REPEAT, 'إضافة جدولة': PLUS,
+  'الاستحقاقات': 'M2 3.5h12v10.5H2zM2 7h12M5 1.5v3.5M11 1.5v3.5M5.5 10.5l1.8 1.8 3.2-3.3', 'تسجيل حركة': PLUS, 'ربط بحركة موجودة': CHAIN, 'ربط': CHAIN, 'فك الربط': CROSS, 'إضافة يوم': PLUS, 'إضافة تاريخ': PLUS, 'نصف سنوي': CAL, 'ربع سنوي': CAL,
   'حتى نهاية هذا الشهر': CAL, 'خلال شهر': CAL, 'حتى نهاية هذه السنة': CAL, 'خلال سنة': CAL,
   'البنود': 'M5.5 4H14M5.5 8H14M5.5 12H14M2 4h1M2 8h1M2 12h1',
   'بيانات الربط': CHAIN, 'تفاصيل': 'M2 4h12M2 8h12M2 12h7', 'ارفع دلوقتي': 'M8 11V2.5M4.5 6L8 2.5 11.5 6M2.5 14h11', 'مسح القائمة': CLEAR, 'استخدم هنا': CHECK
@@ -430,12 +431,13 @@ function datesOf(s, from = s.start, to = horizon()) {
   return out;
 }
 /* المواعيد الناقصة: من النهارده لسنة قادمة، ومعاها أي فترة التطبيق ما اتفتحش فيها.
-   ميعاد فات واتمسح من الشيت بإيدك مش بيرجع تاني. */
+   dues فيها المحذوف كمان، فميعاد اتحذف أو اتنقل من التطبيق مش بيرجع تاني. */
 function missingDates(s, dues) {
   const have = new Set(dues.filter(d => d.sch === s.id).map(d => d.date)), last = [...have].sort().at(-1), now = today();
   const from = !last ? s.start : addDays(last, 1) < now ? addDays(last, 1) : now;
   return datesOf(s, from).filter(d => !have.has(d));
 }
+const onRule = (s, date) => datesOf(s, date, date).length > 0;
 const nearest = (list, date, get = x => x) => list.reduce((a, b) => a === undefined || Math.abs(Date.parse(get(b)) - Date.parse(date)) < Math.abs(Date.parse(get(a)) - Date.parse(date)) ? b : a, undefined);
 
 /* حالات الاستحقاق */
@@ -538,6 +540,7 @@ class Book {
     const schBy = new Map(this.sch.map(s => [s.id, s]));
     this.dues = rowsOf(U, [...DUE_COLS]).map(r => {
       const at = `شيت استحقاقات الجدولة، صف ${r}: `, d = { row: r, id: U.get(r, 'A'), sch: U.get(r, 'B'), date: iso(U.get(r, 'C')), amount: U.get(r, 'D'), rec: stamp(U.get(r, 'E')) };
+      d.void = d.rec === VOID;
       idCheck(dueIds, d.id, at, 'رقم الاستحقاق');
       if (!schBy.has(d.sch)) bad.push(at + `رقم الجدولة ${d.sch || '(فارغ)'} غير موجود في شيت الجدولة`);
       if (!d.date) bad.push(at + 'التاريخ ناقص أو غير صحيح');
@@ -545,7 +548,7 @@ class Book {
       return d;
     });
     this.nextDue = number(this.dues, U);
-    const dueBy = new Map(this.dues.map(d => [d.id, d]));
+    const dueBy = new Map(this.dues.filter(d => !d.void).map(d => [d.id, d]));
     const ids = new Set();
     this.tx = rowsOf(T, [...TX_COLS]).map(r => {
       const at = `شيت الحركات، صف ${r}: `, id = T.get(r, 'A');
@@ -568,9 +571,9 @@ class Book {
     [s.id, s.note, s.type, s.item, s.amount, s.freq, s.days, toSerial(s.start), s.end ? toSerial(s.end) : '', Book.stamp(s.rec)].forEach((v, i) => this.schSheet.set(r, SCH_COLS[i], v, from));
   }
   addSch(s) { const last = this.sch.at(-1)?.row, n = { ...s, id: this.nextSch++, row: (last || 1) + 1 }; this.writeSch(n.row, n, last); this.sch.push(n); this.made.push({ k: 'sch', id: n.id }); return n; }
-  addDue(s, date) {
-    const last = this.dues.at(-1)?.row, d = { id: this.nextDue++, sch: s.id, date, amount: s.amount, rec: nowStamp(), row: (last || 1) + 1 };
-    [d.id, d.sch, toSerial(date), d.amount, toSerial(d.rec)].forEach((v, i) => this.dueSheet.set(d.row, DUE_COLS[i], v, last)); this.dues.push(d); this.made.push({ k: 'due', id: d.id, sch: s.id, date }); return d;
+  addDue(s, date, amount = s.amount, gone = false) {
+    const last = this.dues.at(-1)?.row, d = { id: this.nextDue++, sch: s.id, date, amount, rec: gone ? VOID : nowStamp(), void: gone, row: (last || 1) + 1 };
+    [d.id, d.sch, toSerial(date), d.amount, Book.stamp(d.rec)].forEach((v, i) => this.dueSheet.set(d.row, DUE_COLS[i], v, last)); this.dues.push(d); if (!gone) this.made.push({ k: 'due', id: d.id, sch: s.id, date }); return d;
   }
   /* ترحيل الاستحقاقات الناقصة لجدولة واحدة */
   post(s) { const list = missingDates(s, this.dues); for (const d of list) this.addDue(s, d); return list.length; }
@@ -633,7 +636,7 @@ function replay(tables, ops) {
 }
 
 const Store = {
-  link: null, tx: [], items: [], sch: [], dues: [], base: null, tables: null, queue: [], sent: null, lost: [],
+  link: null, tx: [], items: [], sch: [], dues: [], allDues: [], base: null, tables: null, queue: [], sent: null, lost: [],
   slot: 'darbQueue', seen: 0, got: 0, need: false, again: false, silent: false, err: null, tries: 0, timer: 0, running: null, epoch: 0, abort: null, notify() {}, synced() {}, share() {},
 
   readLink() { try { const l = JSON.parse(localStorage.darbLink); return EXEC.test(l.url) && l.key ? l : null; } catch { return null; } },
@@ -761,14 +764,14 @@ const Store = {
     this.tables = r.tables; this.adopt(new Book(r.tables)); this.work(); this.notify();
     return r.result;
   },
-  adopt(b) { this.tx = b.tx; this.items = b.items; this.sch = b.sch; this.dues = b.dues; this.derive(); },
+  adopt(b) { this.tx = b.tx; this.items = b.items; this.sch = b.sch; this.allDues = b.dues; this.dues = b.dues.filter(d => !d.void); this.derive(); },
   /* الربط بين الجداول والقيم المحسوبة، ولا تتسجل في الملف */
   derive() {
     const plans = new Map(this.sch.map(s => [s.id, s])), dues = this.dueBy = new Map(this.dues.map(d => [d.id, d])), now = today();
     for (const s of this.sch) { s.dues = []; s.rule = describe(s.freq, s.days); }
     for (const d of this.dues) { d.plan = plans.get(d.sch); d.txs = []; d.plan.dues.push(d); }
     for (const t of this.tx) { const d = dues.get(t.due); t.sch = d ? d.sch : ''; d?.txs.push(t); }
-    for (const d of this.dues) { d.paid = total(d.txs); d.left = Math.max(0, Math.round((d.amount - d.paid) * 100) / 100); }
+    for (const d of this.dues) { d.paid = total(d.txs); d.left = Math.max(0, Math.round((d.amount - d.paid) * 100) / 100); const p = d.plan; d.note = p.note; d.type = p.type; d.item = p.item; d.st = statusOf(d); d.state = ST[d.st]; }
     for (const s of this.sch) {
       s.dues.sort((a, b) => a.date < b.date ? -1 : 1);
       s.next = s.dues.find(d => d.date >= now && !d.txs.length)?.date || ''; s.late = s.dues.filter(d => statusOf(d) === 'late').length;
@@ -796,7 +799,7 @@ const freshSch = (book, old) => {
   return s;
 };
 const freshDue = (book, old) => {
-  const d = book.dues.find(x => x.id === old.id);
+  const d = book.dues.find(x => x.id === old.id && !x.void);
   if (!same(d, old, ['sch', 'date', 'amount'])) throw new UserError('الاستحقاق ده اتغير في ملف جوجل شيت. اقفل النافذة واضغط "تحديث" وحاول تاني.');
   return d;
 };
@@ -807,6 +810,7 @@ const schRef = s => pick(s, 'sch', ['id', 'note', 'type', 'item', 'amount', 'fre
 const dueRef = d => d && pick(d, 'due', ['id', 'sch', 'date', 'amount']), itemRef = i => pick(i, 'item', ['name', 'type', 'status']);
 const aboutTx = t => [t.type, t.item, money(t.amount) + ' ريال', showDate(t.date), t.note, t.msg, t.doc].filter(Boolean).join('، ');
 const aboutSch = s => [s.note, s.type, s.item, money(s.amount) + ' ريال', describe(s.freq, s.days), 'من ' + showDate(s.start), s.end && 'لحد ' + showDate(s.end)].filter(Boolean).join('، ');
+const aboutDue = (s, d) => [s.note, showDate(d.date), money(d.amount) + ' ريال'].join('، ');
 const aboutItem = i => `${i.name}، ${i.type}، ${i.status}`;
 
 const Actions = {
@@ -814,6 +818,9 @@ const Actions = {
   editSch: (old, s) => Store.commit('editSch', [schRef(old), s], `تعديل جدولة رقم ${old.id}: ` + aboutSch(s)),
   deleteSch: list => Store.commit('deleteSch', [list.map(schRef)], 'حذف جدولة: ' + list.map(s => `رقم ${s.id} (${s.note})`).join('، '), '', list.length),
   postAll: () => Store.commit('postAll', [], 'ترحيل استحقاقات الجدولة'),
+  addDue: (s, d) => Store.commit('addDue', [schRef(s), d], `إضافة استحقاق للجدولة رقم ${s.id}: ` + aboutDue(s, d)),
+  editDue: (old, d) => Store.commit('editDue', [dueRef(old), d], `تعديل استحقاق رقم ${old.id}: ` + aboutDue(old.plan, d)),
+  deleteDue: list => Store.commit('deleteDue', [list.map(dueRef)], 'حذف استحقاق: ' + list.map(d => `رقم ${d.id} (${aboutDue(d.plan, d)})`).join('، '), '', list.length),
   link: (list, due) => Store.commit('link', [list.map(txRef), dueRef(due)], `ربط حركات بالاستحقاق رقم ${due.id}: ` + list.map(t => `رقم ${t.id} (${aboutTx(t)})`).join('، '), 'tx', list.length),
   unlink: t => Store.commit('unlink', [txRef(t)], `فك ربط الحركة رقم ${t.id}: ` + aboutTx(t), 'tx'),
   addTx: (t, due) => Store.commit('addTx', [t, dueRef(due)], 'إضافة حركة: ' + aboutTx(t), 'tx'),
@@ -837,9 +844,10 @@ const Ops = {
     const o = freshSch(b, old), n = { ...o, ...s }, now = today(), used = new Set(b.tx.map(t => t.due)), own = b.dues.filter(d => d.sch === o.id);
     if (n.type !== o.type && own.some(d => used.has(d.id))) throw new UserError('الجدولة عليها حركات مربوطة، فلا يمكن تغيير نوعها.');
     // المربوط بحركات بيفضل زي ما هو. القاعدة الجديدة بتتطبق من النهارده، أو على الكل لو تاريخ البداية اتغير
-    const all = n.start !== o.start, want = new Set(datesOf(n)), free = own.filter(d => !used.has(d.id));
-    const gone = new Set(free.filter(d => d.date < n.start || (n.end && d.date > n.end) || ((all || d.date >= now) && !want.has(d.date))));
-    for (const d of free) if (!gone.has(d) && d.date >= now && d.amount !== n.amount) b.dueSheet.set(d.row, 'D', d.amount = n.amount);
+    const all = n.start !== o.start, want = new Set(datesOf(n)), free = own.filter(d => !used.has(d.id) && !d.void);
+    // اللي اتضاف أو اتنقل بإيدك (ميعاده مش من القاعدة القديمة) أو اتغيرت قيمته بيفضل زي ما هو
+    const was = new Set(datesOf(o)), gone = new Set(free.filter(d => was.has(d.date)).filter(d => d.date < n.start || (n.end && d.date > n.end) || ((all || d.date >= now) && !want.has(d.date))));
+    for (const d of free) if (!gone.has(d) && d.date >= now && d.amount === o.amount && d.amount !== n.amount) b.dueSheet.set(d.row, 'D', d.amount = n.amount);
     b.writeSch(o.row, n);
     const rest = own.filter(d => !gone.has(d)), have = new Set(rest.map(d => d.date));
     const add = all || !rest.length ? [...want].filter(d => !have.has(d)) : missingDates(n, rest);
@@ -851,6 +859,34 @@ const Ops = {
     const gone = list.map(s => freshSch(b, s)), schs = new Set(gone.map(s => s.id)), own = b.dues.filter(d => schs.has(d.sch)), ids = new Set(own.map(d => d.id));
     for (const t of b.tx) if (ids.has(t.due)) b.txSheet.set(t.row, 'I', '');
     b.drop(b.dueSheet, b.dues, own.map(d => d.row), DUE_COLS); b.drop(b.schSheet, b.sch, gone.map(s => s.row), SCH_COLS);
+  },
+  /* ميعاد واحد لكل جدولة في اليوم. لو اليوم ده كان محذوف، بيرجع صفه بدل ما يتكرر */
+  freeDay(b, s, date, self) {
+    const x = b.dues.find(d => d.sch === s.id && d.date === date && d !== self && !d.void);
+    if (x) throw new UserError(`الجدولة دي ليها استحقاق رقم ${x.id} في نفس اليوم. ممكن تعدل قيمته بدل ما تضيف واحد تاني.`);
+    return b.dues.find(d => d.sch === s.id && d.date === date && d.void);
+  },
+  addDue: (b, sch, n) => {
+    const s = freshSch(b, sch), old = Ops.freeDay(b, s, n.date);
+    if (!old) return b.addDue(s, n.date, n.amount).id;
+    b.dueSheet.set(old.row, 'D', n.amount); b.dueSheet.set(old.row, 'E', toSerial(nowStamp())); b.made.push({ k: 'due', id: old.id, sch: s.id, date: n.date });
+    return old.id;
+  },
+  editDue: (b, old, n) => {
+    const d = freshDue(b, old), s = b.sch.find(x => x.id === d.sch), was = d.date;
+    b.dueSheet.set(d.row, 'D', n.amount);
+    if (n.date === was) return;
+    const spare = Ops.freeDay(b, s, n.date, d), keep = onRule(s, was);
+    b.dueSheet.set(d.row, 'C', toSerial(n.date));
+    if (spare && keep) b.dueSheet.set(spare.row, 'C', toSerial(was));
+    else if (keep) b.addDue(s, was, d.amount, true);
+    else if (spare) b.drop(b.dueSheet, b.dues, [spare.row], DUE_COLS);
+  },
+  deleteDue: (b, list) => {
+    const gone = list.map(d => freshDue(b, d)), ids = new Set(gone.map(d => d.id)), keep = new Set(gone.filter(d => onRule(b.sch.find(s => s.id === d.sch), d.date)));
+    for (const t of b.tx) if (ids.has(t.due)) b.txSheet.set(t.row, 'I', '');
+    for (const d of keep) b.dueSheet.set(d.row, 'E', VOID);
+    b.drop(b.dueSheet, b.dues, gone.filter(d => !keep.has(d)).map(d => d.row), DUE_COLS);
   },
   postAll: b => (b.sch.reduce((n, s) => n + b.post(s), 0)),
   join(b, list, due) {
@@ -1066,7 +1102,7 @@ class Grid {
       onclick: e => { const again = this.sel === r[this.id]; this.sel = r[this.id]; this.mark(); if (again) view(r).onclick(e); }, ondblclick: () => view(r).ondblclick() },
       this.multi && h('td', { class: 'chk', onclick: e => e.stopPropagation(), ondblclick: e => e.stopPropagation() }, h('label', {}, tick(`تحديد ${r[this.id]}`, on => toggle([r], on)))),
       this.columns.map(c => {
-        const td = c.type === 'link' ? h('td', { class: 'nowrap' }, parseLink(r[c.key]) ? openLink(parseLink(r[c.key])) : r[c.key] || '-') : c.type === 'ref' ? h('td', { class: 'nowrap' }, r[c.key] === '' ? '-' : refBtn(r[c.key], () => c.open(r[c.key]))) : c.type ? h('td', { class: 'nowrap' }, h('span', { class: 'num' }, this.show(c, r) || '-'))
+        const td = c.type === 'link' ? h('td', { class: 'nowrap' }, parseLink(r[c.key]) ? openLink(parseLink(r[c.key])) : r[c.key] || '-') : c.type === 'ref' ? h('td', { class: 'nowrap' }, r[c.key] === '' ? '-' : refBtn(r[c.key], () => c.open(r[c.key]))) : c.type === 'st' ? h('td', { class: 'nowrap' }, stBadge(r.st)) : c.type ? h('td', { class: 'nowrap' }, h('span', { class: 'num' }, this.show(c, r) || '-'))
         : h('td', { class: r[c.key] === IN ? 'in' : r[c.key] === OUT ? 'out' : '' }, this.show(c, r));
         td.dataset.l = c.label; td.classList.add('m-' + (c.m || 'meta')); if (['', '-'].includes(td.textContent)) td.classList.add('nil'); return td;
       }))));
@@ -1197,7 +1233,8 @@ function txForm(mode, t, due) {
     ...(t.due === '' ? ['غير مجدولة'] : ['رقم الجدولة: ', refBtn(t.sch, () => openSch(t.sch)), ' رقم الاستحقاق: ', refBtn(t.due, () => openDue(t.due))])));
   const again = h('button', {}, 'حفظ وإضافة أخرى');
   const d = modal({ add: due ? `إضافة حركة للاستحقاق رقم ${due.id}` : copy ? `إضافة حركة (تكرار رقم ${t.id})` : 'إضافة حركة', edit: 'تعديل حركة', view: 'عرض حركة' }[mode], body,
-    view ? [...viewBtns(() => txForm('edit', old)).toSpliced(1, 0, h('button', { type: 'button', onclick: e => { e.target.closest('dialog').close(); linkForm(old); } }, 'جدولة'))] : [h('button', { class: 'main' }, 'حفظ'), mode === 'add' && !due && again, cancelBtn()].filter(Boolean),
+    view ? [...viewBtns(() => txForm('edit', old)).toSpliced(1, 0, h('button', { type: 'button', onclick: e => { e.target.closest('dialog').close(); linkForm(old); } }, 'جدولة'))] : [h('button', { class: 'main' }, 'حفظ'), mode === 'add' && !due && again,
+      mode === 'edit' && old.due !== '' && h('button', { type: 'button', onclick: () => schForm('edit', Store.sch.find(s => s.id === old.sch), null, true) }, 'تعديل الجدولة'), cancelBtn()].filter(Boolean),
     async submitter => {
       if (view) return;
       const n = { type: type.value, date: date.value, item: item.value, amount: parseAmount(amount.value), note: note.value.trim() };
@@ -1296,7 +1333,8 @@ function makeRule(freq, text, changed) {
 }
 
 /* إضافة أو تعديل جدولة. tx: حركة مالية هتتعمل لها جدولة جديدة وتتربط بأقرب استحقاق */
-function schForm(mode, old, tx) {
+// over: مفتوحة فوق نافذة تعديل حركة، فبترجع لها بعد الحفظ
+function schForm(mode, old, tx, over) {
   const day = tx && +tx.date.slice(8), s = old || (tx ? { ...tx, freq: MONTHLY, days: String(day === monthLen(+tx.date.slice(0, 4), +tx.date.slice(5, 7)) ? 0 : day), start: tx.date, end: '' }
     : { note: '', type: OUT, item: '', amount: '', freq: MONTHLY, days: '', start: today(), end: '' });
   const e = { note: errBox(), item: errBox(), amount: errBox(), days: errBox(), start: errBox(), end: errBox(), all: errBox() };
@@ -1335,7 +1373,7 @@ function schForm(mode, old, tx) {
     field('النوع', type), field('البيان', note, e.note), h('div', { class: 'pair' }, field('البند', item.input, e.item), field('القيمة المتكررة (ريال)', amount, e.amount)),
     field('التكرار', freq), h('div', { class: 'field' }, h('span', {}, 'أيام التكرار'), slot, warn, e.days),
     h('div', { class: 'pair' }, box('تاريخ البداية', 's-start', start, e.start), box('تاريخ النهاية (اختياري)', 's-end', end, e.end, 'سيبه فاضي لو مستمرة بدون نهاية')), next,
-    old && h('div', { class: 'hint' }, 'التعديل بيتطبق على استحقاقات النهارده وبعده. المربوطة بحركات بتفضل زي ما هي. ولو غيرت تاريخ البداية، القديم غير المربوط بيتحسب من جديد.'), e.all].filter(Boolean),
+    old && h('div', { class: 'hint' }, 'التعديل بيتطبق على استحقاقات النهارده وبعده. المربوطة بحركات، واللي ضفتها أو عدلتها بإيدك، بتفضل زي ما هي. ولو غيرت تاريخ البداية، القديم غير المربوط بيتحسب من جديد.'), e.all].filter(Boolean),
     [h('button', { class: 'main' }, 'حفظ'), cancelBtn()], async () => {
       const v = rule.read(), n = { note: note.value.trim(), type: type.value, item: item.value, amount: parseAmount(amount.value), freq: freq.value, days: v.days, start: start.value, end: end.value };
       const badEnd = !n.end && end.querySelector('input').value.trim();
@@ -1349,7 +1387,7 @@ function schForm(mode, old, tx) {
       if (await run(e.all, async () => { id = old ? await Actions.editSch(old, n) : await Actions.addSch(n, tx); },
         () => `تم الحفظ. عدد استحقاقات الجدولة: ${Store.sch.find(x => x.id === id).dues.length}`)) {
         if (current === 'sch') { Screens.sch.grid.sel = id; Screens.sch.grid.mark(); }
-        d.close(); openSch(id);
+        d.close(); if (!over) openSch(id);
       }
     });
   lead(note);
@@ -1358,8 +1396,9 @@ function schForm(mode, old, tx) {
 function openSch(id) {
   const s = Store.sch.find(x => x.id === id); if (!s) return;
   const rows = s.dues.map(d => h('tr', {}, h('td', {}, refBtn(d.id, () => openDue(d.id))), h('td', {}, dt(d.date)), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)),
-    h('td', {}, d.txs.length ? d.txs.flatMap(t => refBtn(t.id, () => txForm('view', t))) : '-'), h('td', {}, stBadge(statusOf(d)))));
-  const box = h('div', { class: 'box' }, table(['رقم الاستحقاق', 'التاريخ', 'القيمة', 'المربوط', 'الحركات المالية', 'الحالة'], rows));
+    h('td', {}, d.txs.length ? d.txs.flatMap(t => refBtn(t.id, () => txForm('view', t))) : '-'), h('td', {}, stBadge(statusOf(d))),
+    h('td', {}, h('button', { type: 'button', 'aria-label': `تعديل استحقاق رقم ${d.id}`, onclick: e => { e.target.closest('dialog').close(); dueForm(d, () => openSch(id)); } }, 'تعديل'))));
+  const box = h('div', { class: 'box' }, table(['رقم الاستحقاق', 'التاريخ', 'القيمة', 'المربوط', 'الحركات المالية', 'الحالة', ''], rows));
   wide(modal(`عرض جدولة رقم ${s.id}`, [
     facts([['البيان', s.note], ['النوع', h('span', { class: s.type === IN ? 'in' : 'out' }, s.type)], ['البند', s.item], ['القيمة المتكررة (ريال)', num(s.amount)], ['التكرار', s.rule],
       ['البداية', dt(s.start)], ['النهاية', s.end ? dt(s.end) : 'بدون نهاية'], ['وقت التسجيل', dt(s.rec)]]),
@@ -1380,7 +1419,34 @@ function openDue(id) {
       d.paid > d.amount ? ['الزيادة', num(Math.round((d.paid - d.amount) * 100) / 100)] : ['المتبقي', num(d.left)]]),
     h('div', {}, h('b', {}, `الحركات المالية المربوطة (${d.txs.length})`)),
     rows.length ? h('div', { class: 'box' }, table(['رقم الحركة', 'التاريخ', 'البيان', 'المبلغ', ''], rows)) : h('div', { class: 'hint' }, 'مفيش حركات مربوطة بالاستحقاق ده لسه.'), err],
-    [h('button', { type: 'button', class: 'main', onclick: to(() => txForm('add', null, d)) }, 'تسجيل حركة'), h('button', { type: 'button', onclick: to(() => pickTx(d)) }, 'ربط بحركة موجودة'), cancelBtn('إغلاق')]));
+    [h('button', { type: 'button', class: 'main', onclick: to(() => txForm('add', null, d)) }, 'تسجيل حركة'), h('button', { type: 'button', onclick: to(() => pickTx(d)) }, 'ربط بحركة موجودة'), h('button', { type: 'button', onclick: to(() => dueForm(d)) }, 'تعديل'), cancelBtn('إغلاق')]));
+}
+
+/* إضافة استحقاق يدوي لجدولة موجودة، أو تعديل ميعاد وقيمة استحقاق */
+// back: الرجوع للنافذة اللي اتفتح منها التعديل
+function dueForm(old, back) {
+  const e = { plan: errBox(), date: errBox(), amount: errBox(), all: errBox() }, plans = [...Store.sch].sort((a, b) => b.id - a.id);
+  const date = makeDateInput(old ? old.date : today(), 'd-date'), amount = h('input', { type: 'text', id: 'd-amount', class: 'ltr', inputmode: 'decimal', autocomplete: 'off' });
+  let touched = !!old; amount.value = old ? old.amount : ''; amount.addEventListener('input', () => { touched = true; });
+  const chosen = () => plans.find(s => planName(s) === plan.value);
+  const plan = old ? null : makeCombo('d-plan', false, { none: 'مفيش جدولة لسه. ضيف جدولة الأول', onchange: () => { if (!touched) amount.value = chosen()?.amount ?? ''; } });
+  const d = modal(old ? `تعديل استحقاق رقم ${old.id}` : 'إضافة استحقاق', [
+    old ? facts([['رقم الجدولة', String(old.sch)], ['البيان', old.note], ['النوع', h('span', { class: old.type === IN ? 'in' : 'out' }, old.type)], ['البند', old.item]]) : field('الجدولة', plan.input, e.plan),
+    h('div', { class: 'pair' }, h('div', { class: 'field' }, h('label', { for: 'd-date' }, 'تاريخ الاستحقاق'), date, e.date), field('القيمة (ريال)', amount, e.amount)),
+    old && old.txs.length && h('div', { class: 'hint' }, `الاستحقاق مربوط بحركات (${old.txs.length}). الربط هيفضل زي ما هو، والحالة هتتحسب بالقيمة الجديدة.`), e.all].filter(Boolean),
+    [h('button', { class: 'main' }, 'حفظ'), h('button', { type: 'button', onclick: () => { d.close(); back?.(); } }, 'إلغاء')], async () => {
+      const n = { date: date.value, amount: parseAmount(amount.value) }, s = old ? old.plan : chosen();
+      if (plan) e.plan.textContent = s ? '' : plans.length ? 'اختار الجدولة من القائمة' : 'مفيش جدولة لسه. ضيف جدولة الأول من شاشة الجدولة';
+      e.date.textContent = n.date ? '' : 'اكتب تاريخ صحيح من سنة 2020 أو بعدها، مثال: 15/4/2026';
+      e.amount.textContent = n.amount !== null ? '' : 'اكتب قيمة صحيحة، صفر أو أكبر';
+      const bad = !s ? plan : !n.date ? date.querySelector('input') : n.amount === null ? amount : null;
+      if (bad) return bad.focus();
+      let id = old?.id;
+      if (!await run(e.all, () => { if (old) Actions.editDue(old, n); else id = Actions.addDue(s, n); }, 'تم الحفظ')) return;
+      if (current === 'dues') { Screens.dues.grid.sel = id; Screens.dues.grid.mark(); }
+      d.close(); back?.();
+    });
+  if (plan) { plan.set(plans.map(planName), plans.length === 1 ? planName(plans[0]) : ''); lead(plan); } else lead(amount);
 }
 
 /* اختيار حركات مالية مسجلة وربطها باستحقاق */
@@ -1536,6 +1602,20 @@ const Screens = {
         n ? `الحركات المالية المربوطة بيها (${n}) هتفضل موجودة، بس هتبقى غير مجدولة.` : 'مفيش حركات مالية مربوطة بيها.', h('br'), h('b', {}, 'الحذف نهائي.')], () => Actions.deleteSch(list));
     }
   }) },
+  dues: { label: 'الاستحقاقات', grid: new Grid({
+    id: 'id', multi: true, rows: () => Store.dues, sort: { key: 'id', dir: -1 }, emptyText: 'مفيش استحقاقات لسه. بتترحل لوحدها من الجدولة، أو اضغط "إضافة" لتسجيل استحقاق لجدولة موجودة.',
+    columns: [{ key: 'id', label: 'رقم', type: 'int', w: 80 }, { key: 'date', label: 'تاريخ الاستحقاق', type: 'date', w: 145 }, { key: 'note', label: 'البيان', min: 200, m: 'title' }, { key: 'type', label: 'النوع', w: 95 }, { key: 'item', label: 'البند', w: 170 },
+      { key: 'amount', label: 'القيمة', type: 'money', w: 110, m: 'sum' }, { key: 'paid', label: 'المربوط', type: 'money', w: 110 }, { key: 'left', label: 'المتبقي', type: 'money', w: 110 }, { key: 'state', label: 'الحالة', type: 'st', w: 125 },
+      { key: 'sch', label: 'رقم الجدولة', type: 'ref', w: 125, open: id => openSch(id) }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155, m: 'hide' }],
+    totals: l => [`${l.length} استحقاق | القيمة `, num(total(l)), ' | المتبقي ', num(Math.round(l.reduce((n, d) => n + d.left, 0) * 100) / 100)],
+    onAdd: () => dueForm(), onView: d => openDue(d.id), onEdit: d => dueForm(d),
+    onDelete: list => {
+      const d = list[0], n = list.reduce((x, y) => x + y.txs.length, 0), ids = list.map(x => x.id).sort((a, b) => a - b), more = ids.length - 30;
+      confirmDelete(list.length === 1 ? 'حذف استحقاق' : 'حذف الاستحقاقات المحددة', [...(list.length === 1 ? [`هتحذف الاستحقاق رقم ${d.id} (${d.note}) يوم `, dt(d.date), ' بقيمة ', num(d.amount), ' ريال.']
+        : [`عدد الاستحقاقات اللي هتتحذف: ${list.length}، بقيمة `, num(total(list)), ' ريال.', h('br'), `أرقام الاستحقاقات: ${ids.slice(0, 30).join('، ')}${more > 0 ? ` و${more} غيرها` : ''}`]), h('br'),
+        n ? `الحركات المالية المربوطة (${n}) هتفضل موجودة، بس هتبقى غير مجدولة.` : 'مفيش حركات مالية مربوطة.', h('br'), 'الجدولة نفسها هتفضل شغالة، والمواعيد المحذوفة مش هتترحل تاني.'], () => Actions.deleteDue(list));
+    }
+  }) },
   report: { label: 'التقرير', report: makeReport() },
   items: { label: 'البنود', grid: new Grid({
     id: 'name', rows: () => Store.items, sort: { key: 'type', dir: 1 }, emptyText: 'مفيش بنود لسه. اضغط "إضافة" لتسجيل أول بند.',
@@ -1624,7 +1704,7 @@ async function start(check) {
 Store.notify = diff => { if (dead || !current) return; if (diff) refreshAll(); else status(); };
 /* ترحيل استحقاقات السنة القادمة. بيتسجل بس لو فيه استحقاق ناقص */
 Store.synced = () => {
-  if (dead || !current || !Store.sch.some(s => missingDates(s, Store.dues).length)) return;
+  if (dead || !current || !Store.sch.some(s => missingDates(s, Store.allDues).length)) return;
   try { const n = Actions.postAll(); refreshAll(); toast(`تم ترحيل ${n} استحقاق جديد`); }
   catch (e) { if (!(e instanceof UserError)) console.error(e); toast('استحقاقات الجدولة الجديدة لسه ما اترحلتش. ' + (e instanceof UserError ? e.message : 'اضغط "تحديث" وحاول تاني.'), true); }
 };
