@@ -592,7 +592,7 @@ class Book {
 /* ================= التخزين =================
    كل تعديل بيتسجل فورا في المتصفح (قائمة انتظار)، وبيترفع لجوجل شيت في الخلفية.
    base   = آخر نسخة معروفة من جوجل شيت
-   queue  = تعديلات لسه ما اترفعتش، بالترتيب
+   queue  = تعديلات لسه ما اترفعتش، بالترتيب. كل تاب له قائمة لوحده في المتصفح (slot)
    tables = المعروض: base وعليها queue */
 const EXEC = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
 class Stale extends Error {}
@@ -634,7 +634,7 @@ function replay(tables, ops) {
 
 const Store = {
   link: null, tx: [], items: [], sch: [], dues: [], base: null, tables: null, queue: [], sent: null, lost: [],
-  seen: 0, need: false, err: null, tries: 0, timer: 0, running: null, epoch: 0, abort: null, notify() {}, synced() {},
+  slot: 'darbQueue', seen: 0, got: 0, need: false, again: false, silent: false, err: null, tries: 0, timer: 0, running: null, epoch: 0, abort: null, notify() {}, synced() {}, share() {},
 
   readLink() { try { const l = JSON.parse(localStorage.darbLink); return EXEC.test(l.url) && l.key ? l : null; } catch { return null; } },
   saveLink(l) { localStorage.darbLink = JSON.stringify(l); },
@@ -642,20 +642,29 @@ const Store = {
   /* قراءة المحفوظ في المتصفح. بترجع true لو فيه نسخة تنفع للعرض فورا */
   restore() {
     this.base = null; this.need = true; this.err = null; this.tries = 0;
-    const raw = localStorage.darbQueue;
-    if (raw) { const q = JSON.parse(raw); this.queue = q.queue; this.sent = q.sent; this.lost = q.lost; } else { this.queue = []; this.sent = null; this.lost = []; }
+    this.readQueue();
     try {
       const b = JSON.parse(localStorage.darbBase || 'null'); if (!b || b.url !== this.link.url) return false;
       this.rebase(b, false); return true;
     } catch (e) { console.warn(e); this.base = null; return false; }
   },
-  saveQueue() { localStorage.darbQueue = JSON.stringify({ queue: this.queue, sent: this.sent, lost: this.lost }); },
+  readQueue() { const q = JSON.parse(localStorage.getItem(this.slot) || '{}'); this.queue = q.queue || []; this.sent = q.sent || null; this.lost = q.lost || []; },
+  saveQueue() {
+    if (this.queue.length || this.sent || this.lost.length) localStorage.setItem(this.slot, JSON.stringify({ queue: this.queue, sent: this.sent, lost: this.lost }));
+    else localStorage.removeItem(this.slot);
+  },
+  /* استلام قائمة تاب اتقفل قبل ما يرفع. بتتنادى بس والقائمة الحالية فاضية */
+  takeSlot(slot) {
+    const old = this.slot, lost = this.lost;
+    this.slot = slot; this.readQueue(); this.lost = [...lost, ...this.lost]; this.saveQueue(); localStorage.removeItem(old);
+    const diff = this.rebase(this.base); this.work(); this.notify(diff);
+  },
   /* نسخة العرض السريع. لو مساحة المتصفح ما كفتش، التطبيق بيشتغل عادي بس الفتح بيقرأ من جوجل */
   saveBase() { try { localStorage.darbBase = JSON.stringify({ url: this.link.url, rev: this.base.rev, tables: this.base.tables }); } catch (e) { console.warn(e); localStorage.removeItem('darbBase'); } },
 
   /* المفتاح بيتبعت جوه الطلب نفسه، مش في الرابط */
   async call(body) {
-    const epoch = this.epoch, ctl = this.abort = new AbortController();
+    const epoch = this.epoch, ctl = this.abort = new AbortController(), start = Date.now();
     let r, text;
     try {
       r = await fetch(this.link.url, { method: 'POST', body: JSON.stringify({ ...body, key: this.link.key }), credentials: 'omit', signal: AbortSignal.any([ctl.signal, AbortSignal.timeout(90000)]) });
@@ -664,7 +673,7 @@ const Store = {
     if (epoch !== this.epoch) throw new Stale();
     let a; try { a = JSON.parse(text); } catch { throw new NetError('الرابط رد بصفحة مش مفهومة. تأكد إن السكريبت منشور كـ Web app، وإن Who has access على Anyone.'); }
     if (!a.ok && a.code !== 'changed') throw new UserError(a.error || 'السكريبت رد بخطأ غير معروف.');
-    return a;
+    a.start = start; return a;
   },
   /* نسخة أحدث من جوجل شيت: التعديلات المنتظرة بتتطبق عليها من جديد. بترجع true لو المعروض اتغير */
   rebase(a, keepOnDisk = true) {
@@ -674,6 +683,19 @@ const Store = {
     if (diff) { this.tables = r.tables; this.adopt(new Book(r.tables)); }
     if (keepOnDisk) { this.saveQueue(); this.saveBase(); }
     return diff;
+  },
+  /* رد جديد من جوجل: لو الشيت اتغير بنبلغ باقي التابات */
+  fresh(a) {
+    const changed = a.rev !== this.base?.rev, diff = this.rebase(a); this.seen = this.got = Date.now();
+    if (changed) this.share({ url: this.link.url, rev: a.rev, tables: a.tables, start: a.start, end: this.got });
+    return diff;
+  },
+  /* نسخة وصلت من تاب تاني. بتتاخد زي ما هي لو أكيد أحدث، وإلا بنقرأ من جوجل */
+  hear(m) {
+    if (!this.base || m.url !== this.link.url || m.rev === this.base.rev) return;
+    if (this.running) { this.again = true; return; }
+    if (m.start < this.got) { this.work(true); return; }
+    const diff = this.rebase(m, false); this.got = m.end; this.seen = Math.max(this.seen, m.end); this.notify(diff);
   },
   /* رفع دفعة واحدة. رقم الدفعة ثابت لحد ما تتأكد، والسكريبت مش بينفذ نفس الرقم مرتين */
   async push() {
@@ -692,10 +714,10 @@ const Store = {
     // الرد ضاع قبل كده: لو نتيجة الدفعة موجودة في الشيت يبقى كانت اترفعت فعلا
     s.unsure = false;
     if (a.saved || inside(a.tables)) { this.queue.splice(0, s.count); this.sent = null; }
-    this.need = false; this.seen = Date.now();
-    return this.rebase(a);
+    this.need = false;
+    return this.fresh(a);
   },
-  async load() { const a = await this.call({ action: 'load' }), diff = this.rebase(a); this.need = false; this.seen = Date.now(); return diff; },
+  async load() { const a = await this.call({ action: 'load' }), diff = this.fresh(a); this.need = false; return diff; },
   /* كل الاتصال بجوجل بيمشي من هنا، طلب واحد في المرة. بترجع { ok, diff } */
   work(read) {
     if (read) this.need = true;
@@ -705,7 +727,8 @@ const Store = {
     clearTimeout(this.timer); let diff = false, ok = false, stale = false;
     await null; this.notify();
     try {
-      while (this.queue.length || this.need) {
+      while (this.queue.length || this.need || this.again) {
+        if (this.again) { this.again = false; this.need = true; }
         if (this.queue.length && this.base) diff = await this.push() || diff; else diff = await this.load() || diff;
         this.err = null; this.tries = 0; this.notify(diff); 
       }
@@ -718,11 +741,11 @@ const Store = {
         if (this.base) this.timer = setTimeout(() => this.work(), e instanceof NetError ? [3000, 10000, 30000][this.tries] || 60000 : 60000);
         this.tries++;
       }
-    } finally { this.running = null; if (!stale) this.notify(); }
+    } finally { this.running = null; this.silent = false; if (!stale) this.notify(); }
     if (ok) this.synced();
     return { ok, diff };
   },
-  /* إيقاف الاتصال الحالي قبل تغيير الربط أو لو نافذة تانية استلمت الشغل */
+  /* إيقاف الاتصال الحالي قبل تغيير الربط */
   async stop() { this.epoch++; clearTimeout(this.timer); this.abort?.abort(); await this.running; },
   /* الحفظ: فوري في المتصفح، والرفع في الخلفية */
   commit(op, args, label, kind = '', n = 1) {
@@ -1196,7 +1219,7 @@ function txForm(mode, t, due) {
 
 function itemForm(mode, it) {
   const view = mode === 'view', old = it, plans = old ? Store.sch.filter(s => s.item === old.name).length : 0, used = old ? Store.tx.filter(t => t.item === old.name).length + plans : 0;
-  it = it || { name: '', type: IN, status: ACTIVE };
+  it = it || { name: '', type: OUT, status: ACTIVE };
   const err = errBox(), name = h('input', { type: 'text', id: 'f-name', maxlength: '80', autocomplete: 'off', disabled: view }); name.value = it.name;
   const type = segment('itype', [IN, OUT], it.type, null, view || used > 0), status = segment('istatus', [ACTIVE, STOPPED], it.status, null, view);
   const d = modal({ add: 'إضافة بند', edit: 'تعديل بند', view: 'عرض بند' }[mode],
@@ -1541,7 +1564,7 @@ function status() {
     : Store.lost.length ? ['bad', CROSS, `${countText(Store.lost.map(() => ({ n: 1 })))} لم يتم رفعه`]
     : q.length ? ['up', AGAIN, `جاري رفع ${countText(q)}...`]
     : e ? ['bad', CROSS, net ? 'الاتصال مقطوع. المعروض آخر نسخة محفوظة' : 'تعذر تحديث البيانات']
-    : Store.running && Store.need ? ['read', AGAIN, 'جاري التأكد من آخر البيانات...'] : ['ok', CHECK, 'تم رفع جميع البيانات'];
+    : Store.running && Store.need && !Store.silent ? ['read', AGAIN, 'جاري التأكد من آخر البيانات...'] : ['ok', CHECK, 'تم رفع جميع البيانات'];
   const el = $('status');
   if (el.dataset.t !== cls + text) { const i = svg(icon); if (!(e && q.length)) i.classList.add('ic'); el.dataset.t = cls + text; el.className = cls; el.replaceChildren(i, text); }
   $('syncBtn').hidden = !(q.length || Store.lost.length || e);
@@ -1578,7 +1601,8 @@ function linkGate() {
     const l = { url: url.value.trim(), key: key.value.trim() };
     if (!EXEC.test(l.url)) { err.textContent = 'الرابط لازم يبدأ بـ https://script.google.com وينتهي بـ exec'; return url.focus(); }
     if (!l.key) { err.textContent = 'اكتب مفتاح الربط اللي ظهر لك لما شغلت setup.'; return key.focus(); }
-    if (old && l.url !== old.url && Store.queue.length && !sure) { sure = true; err.textContent = `لسه فيه ${countText(Store.queue)} في انتظار الرفع، وهيترفع على الرابط الجديد. لو موافق اضغط "ربط" تاني.`; return; }
+    const wait = [...Store.queue, ...slotKeys().filter(k => k !== Store.slot).flatMap(k => JSON.parse(localStorage.getItem(k)).queue || [])];
+    if (old && l.url !== old.url && wait.length && !sure) { sure = true; err.textContent = `لسه فيه ${countText(wait)} في انتظار الرفع، وهيترفع على الرابط الجديد. لو موافق اضغط "ربط" تاني.`; return; }
     await Store.stop(); Store.saveLink(l); Store.link = l; await start(true);
   };
   gate('ربط التطبيق بجوجل شيت', 'الصق رابط السكريبت ومفتاح الربط. هتكتبهم مرة واحدة بس على الجهاز ده.');
@@ -1603,39 +1627,87 @@ Store.synced = () => {
   try { const n = Actions.postAll(); refreshAll(); toast(`تم ترحيل ${n} استحقاق جديد`); }
   catch (e) { if (!(e instanceof UserError)) console.error(e); toast('استحقاقات الجدولة الجديدة لسه ما اترحلتش. ' + (e instanceof UserError ? e.message : 'اضغط "تحديث" وحاول تاني.'), true); }
 };
-async function reload(quiet) {
+/* quiet = تحديث تلقائي، و age = أقل عمر للبيانات المعروضة بالمللي ثانية عشان نقرأ تاني */
+async function reload(quiet, age = 3000) {
   if (!current || dead) return;
-  if (quiet && !Store.err && (Store.running || Date.now() - Store.seen < 30000 || document.querySelector('dialog[open]'))) return;
+  if (quiet && !Store.err && (Store.running || Date.now() - Store.seen < age || popup || document.querySelector('dialog[open]'))) return;
   if (!quiet) $('refresh').disabled = true;
   try {
+    if (!Store.running) Store.silent = !!quiet; else if (!quiet) Store.silent = false;
     const { ok, diff } = await Store.work(true); if (!current) return;
-    if (ok && (!quiet || diff)) toast(quiet ? 'ملف جوجل شيت اتغير، وتم تحديث البيانات' : 'تم تحديث البيانات');
+    if (ok && (!quiet || diff)) toast(quiet ? 'وصلت تعديلات جديدة، وتم تحديث البيانات' : 'تم تحديث البيانات');
     if (!ok && !quiet && Store.err) toast(Store.err.message, true);
   } finally { $('refresh').disabled = false; }
 }
-addEventListener('focus', () => reload(true));
+/* تعديلات الأجهزة التانية: قراءة كل نص دقيقة طول ما الشاشة ظاهرة وفيه استخدام خلال آخر 10 دقايق */
+const POLL = 30000, IDLE = 600000;
+let active = Date.now();
+for (const k of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(k, () => { const was = active; active = Date.now(); if (active - was > IDLE) reload(true); }, { capture: true, passive: true });
+setInterval(() => {
+  if (dead || !current) return;
+  takeOrphan();
+  if (!document.hidden && !Store.err && Date.now() - active < IDLE) reload(true, POLL);
+}, 5000);
+const wake = () => { active = Date.now(); reload(true); };
+addEventListener('focus', wake);
 addEventListener('online', () => reload(true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 addEventListener('beforeunload', e => { if (!dead && Store.queue.length) e.preventDefault(); });
 
-/* نافذة واحدة بس بتشتغل في نفس الوقت، عشان قائمة الانتظار ما تترفعش من مكانين */
-let dead = false;
-function claim(steal) {
-  if (!navigator.locks) return Promise.resolve(true);
+/* ================= أكتر من تاب =================
+   كل تاب له قائمة انتظار لوحده وقفل باسمها، فمفيش قائمة بتترفع من مكانين.
+   لو تاب اتقفل قبل ما يرفع، قفله بيتفك وتاب تاني بيستلم قائمته. */
+let dead = false, release = null;
+const slotKeys = () => Object.keys(localStorage).filter(k => k === 'darbQueue' || k.startsWith('darbQueue:'));
+/* بترجع دالة فك القفل، أو null لو القائمة مع تاب تاني */
+function grab(slot) {
   return new Promise(ok => {
     let mine = false;
-    navigator.locks.request('darb', steal ? { steal: true } : { ifAvailable: true }, l => { if (!l) return ok(false); mine = true; ok(true); return new Promise(() => {}); })
-      .catch(e => { if (!mine) { console.warn(e); return ok(true); } dead = true; Store.stop(); otherTab(); });
+    // darb هو قفل النسخة القديمة من التطبيق على نفس القائمة
+    navigator.locks.request(slot === 'darbQueue' ? 'darb' : slot, { ifAvailable: true }, l => { if (!l) return ok(null); mine = true; return new Promise(free => ok(free)); })
+      .catch(e => { console.warn(e); if (!mine) return ok(null); dead = true; location.reload(); });
   });
 }
-function otherTab() {
-  gate('التطبيق مفتوح في نافذة تانية', 'كمل شغلك في النافذة التانية، أو انقله للنافذة دي.', [h('button', { class: 'main', onclick: () => boot(true) }, 'استخدم هنا')]);
+function hold(slot, free) { release = free; sessionStorage.darbSlot = slot; }
+async function claim() {
+  if (!navigator.locks) return;
+  const prev = sessionStorage.darbSlot, keys = slotKeys();
+  if (keys.includes(prev)) {
+    // بعد إعادة تحميل الصفحة، قفل الصفحة القديمة ممكن ياخد لحظة لحد ما يتفك
+    let free = await grab(prev);
+    if (!free) { await new Promise(ok => setTimeout(ok, 600)); free = await grab(prev); }
+    if (free) { Store.slot = prev; return hold(prev, free); }
+  }
+  for (const k of [...keys.filter(k => k !== prev), 'darbQueue:' + crypto.randomUUID()]) {
+    const free = await grab(k); if (free) { Store.slot = k; return hold(k, free); }
+  }
 }
-async function boot(steal) {
-  let mine = await claim(steal);
-  if (!mine) { await new Promise(ok => setTimeout(ok, 600)); mine = await claim(); }
-  if (!mine) return otherTab();
-  dead = false; Store.link = Store.readLink();
+let taking = false;
+async function takeOrphan() {
+  const busy = () => dead || !current || !Store.base || Store.queue.length || Store.running;
+  if (!navigator.locks || taking || busy()) return;
+  taking = true;
+  try {
+    for (const k of slotKeys()) if (k !== Store.slot) {
+      const free = await grab(k); if (!free) continue;
+      if (busy() || !localStorage.getItem(k)) { free(); continue; }
+      const old = release; Store.takeSlot(k); hold(k, free); old?.(); return;
+    }
+  } finally { taking = false; }
+}
+if (window.BroadcastChannel) {
+  const tabs = new BroadcastChannel('darb');
+  Store.share = m => tabs.postMessage(m);
+  tabs.onmessage = e => { if (dead || !current) return; try { Store.hear(e.data); } catch (x) { console.warn(x); Store.work(true); } };
+}
+/* الربط اتغير من تاب تاني */
+addEventListener('storage', async e => {
+  if (dead || e.key !== 'darbLink') return;
+  const l = Store.readLink(); if (!l || (l.url === Store.link?.url && l.key === Store.link.key)) return;
+  await Store.stop(); Store.link = l; start(true);
+});
+async function boot() {
+  await claim(); Store.link = Store.readLink();
   if (Store.link) start(); else linkGate();
 }
 
