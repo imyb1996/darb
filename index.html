@@ -128,7 +128,7 @@ dialog.wide{width:min(820px,96vw)}
 .box td.w,.home td.w{overflow-wrap:anywhere;min-width:130px}
 .box tr.on{background:var(--sel)}.box tr:has(input){cursor:pointer}
 .box input{width:17px;height:17px;accent-color:var(--brand)}
-.duebar label{display:flex;gap:7px;align-items:center;cursor:pointer;margin-inline-start:auto;padding:4px 8px}.duebar input{width:17px;height:17px;accent-color:var(--brand)}
+.duebar b{margin-inline-end:auto}.pickall label{display:flex;gap:8px;align-items:center;cursor:pointer}.pickall span{display:none}
 .acts2{display:flex;gap:6px}.acts2 button{padding:4px 10px}
 .days{display:flex;flex-wrap:wrap;gap:6px 16px}.days label{display:flex;gap:7px;align-items:center;padding:3px 0;cursor:pointer}
 .days input{width:17px;height:17px;accent-color:var(--brand)}
@@ -233,7 +233,8 @@ nav button[aria-current=page]{border-top-color:#fff;background:#2b6073}
 .tbl td.w{grid-column:1/-1;order:-1;font-weight:600}.tbl td.w:empty{display:none}
 .tbl td>.ref,.facts .ref,.body .num+.ref,.ref{min-width:44px;min-height:34px;padding:2px 8px;margin:3px 0 0;background:var(--brand-soft)}
 .grid td .ref{margin:0}
-.duebar input{width:22px;height:22px}.duebar>button{flex:1}.tbl td:has(.acts2){grid-column:1/-1}.acts2 button{flex:1;min-height:42px}
+.duebar b{flex-basis:100%}.duebar>button{flex:1}
+.tbl:has(.pickall) thead{display:block;position:sticky;top:0;z-index:1}.tbl:has(.pickall) thead tr{display:block;padding:0;border:0}.tbl th:not(.pickall){display:none}.tbl .pickall{display:block;border:0;padding:0}.pickall label{padding:10px 14px}.pickall span{display:inline}.tbl td:has(.acts2){grid-column:1/-1}.acts2 button{flex:1;min-height:42px}
 .box{max-height:55dvh}.box input{width:22px;height:22px}
 
 /* الرئيسية والتقرير */
@@ -1425,8 +1426,9 @@ function openSch(id) {
   const dlg = wide(modal(`عرض جدولة رقم ${s.id}`, [
     facts([['البيان', s.note], ['النوع', h('span', { class: s.type === IN ? 'in' : 'out' }, s.type)], ['البند', s.item], ['القيمة المتكررة (ريال)', num(s.amount)], ['التكرار', s.rule],
       ['البداية', dt(s.start)], ['النهاية', s.end ? dt(s.end) : 'بدون نهاية'], ['وقت التسجيل', dt(s.rec)]]),
-    h('div', { class: 'bar duebar' }, h('b', {}, `الاستحقاقات (${s.dues.length})`), h('label', {}, all, 'تحديد الكل'),
+    h('div', { class: 'bar duebar' }, h('b', {}, `الاستحقاقات (${s.dues.length})`),
       h('button', { type: 'button', onclick: to(() => dueForm(null, () => openSch(id), s)) }, 'إضافة'), del, h('button', { type: 'button', onclick: () => regenDues(s, again) }, 'إعادة توليد')), s.dues.length ? box : h('div', { class: 'hint' }, 'مفيش استحقاقات لحد سنة قادمة.')], viewBtns(() => schForm('edit', s))));
+  const top = box.querySelector('th'); top.className = 'pickall'; top.append(h('label', { title: 'تحديد الكل' }, all, h('span', {}, 'تحديد الكل')));
   mark();
   const at = s.dues.findIndex(d => !['done', 'over'].includes(statusOf(d)));
   if (at > 0) box.scrollTop = rows[at].offsetTop - 80;
