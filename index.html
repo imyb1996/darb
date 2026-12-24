@@ -128,6 +128,8 @@ dialog.wide{width:min(820px,96vw)}
 .box td.w,.home td.w{overflow-wrap:anywhere;min-width:130px}
 .box tr.on{background:var(--sel)}.box tr:has(input){cursor:pointer}
 .box input{width:17px;height:17px;accent-color:var(--brand)}
+.duebar label{display:flex;gap:7px;align-items:center;cursor:pointer;margin-inline-start:auto;padding:4px 8px}.duebar input{width:17px;height:17px;accent-color:var(--brand)}
+.acts2{display:flex;gap:6px}.acts2 button{padding:4px 10px}
 .days{display:flex;flex-wrap:wrap;gap:6px 16px}.days label{display:flex;gap:7px;align-items:center;padding:3px 0;cursor:pointer}
 .days input{width:17px;height:17px;accent-color:var(--brand)}
 .yrow{display:flex;gap:8px;margin-bottom:6px}.yrow input{width:100px;flex:none}.yrow select{flex:1}
@@ -231,6 +233,7 @@ nav button[aria-current=page]{border-top-color:#fff;background:#2b6073}
 .tbl td.w{grid-column:1/-1;order:-1;font-weight:600}.tbl td.w:empty{display:none}
 .tbl td>.ref,.facts .ref,.body .num+.ref,.ref{min-width:44px;min-height:34px;padding:2px 8px;margin:3px 0 0;background:var(--brand-soft)}
 .grid td .ref{margin:0}
+.duebar input{width:22px;height:22px}.duebar>button{flex:1}.tbl td:has(.acts2){grid-column:1/-1}.acts2 button{flex:1;min-height:42px}
 .box{max-height:55dvh}.box input{width:22px;height:22px}
 
 /* الرئيسية والتقرير */
@@ -320,7 +323,7 @@ const ICONS = {
   'تكرار': 'M5.5 5.5H14V14H5.5zM10.5 5.5V2H2v8.5h3.5',
   'أول': 'M4 3l5 5-5 5M12.5 3v10', 'السابق': 'M6 3l5 5-5 5', 'التالي': 'M10 3L5 8l5 5', 'آخر': 'M12 3L7 8l5 5M3.5 3v10',
   'مسح الفلاتر': CLEAR, 'مسح الفلتر': CLEAR, 'تطبيق': CHECK, 'إلغاء': CROSS, 'إغلاق': CROSS,
-  'حفظ': 'M2 2h9.5L14 4.5V14H2zM5 2v4h5V2M4.5 14V9h7v5', 'حفظ وإضافة أخرى': PLUS, 'تحديث': AGAIN, 'حاول تاني': AGAIN,
+  'حفظ': 'M2 2h9.5L14 4.5V14H2zM5 2v4h5V2M4.5 14V9h7v5', 'حفظ وإضافة أخرى': PLUS, 'تحديث': AGAIN, 'إعادة توليد': AGAIN, 'حاول تاني': AGAIN,
   'تحميل 200 إضافي': DOWN, 'تحميل الكل': DOWN,
   'هذا الشهر': CAL, 'الشهر الماضي': CAL, 'آخر 3 شهور': CAL, 'هذه السنة': CAL, 'كل الحركات': 'M2 4h12M2 8h12M2 12h12',
   'الحركات': 'M4.5 14V2.5M2 5l2.5-2.5L7 5M11.5 2v11.5M9 11l2.5 2.5L14 11', 'التقرير': 'M2 14h12M4 14V9M8 14V3M12 14V6.5',
@@ -817,6 +820,7 @@ const Actions = {
   addSch: (s, t) => Store.commit('addSch', [s, t && txRef(t)], 'إضافة جدولة: ' + aboutSch(s)),
   editSch: (old, s) => Store.commit('editSch', [schRef(old), s], `تعديل جدولة رقم ${old.id}: ` + aboutSch(s)),
   deleteSch: list => Store.commit('deleteSch', [list.map(schRef)], 'حذف جدولة: ' + list.map(s => `رقم ${s.id} (${s.note})`).join('، '), '', list.length),
+  regenDues: s => Store.commit('regenDues', [schRef(s)], `إعادة توليد استحقاقات الجدولة رقم ${s.id} (${s.note})`),
   postAll: () => Store.commit('postAll', [], 'ترحيل استحقاقات الجدولة'),
   addDue: (s, d) => Store.commit('addDue', [schRef(s), d], `إضافة استحقاق للجدولة رقم ${s.id}: ` + aboutDue(s, d)),
   editDue: (old, d) => Store.commit('editDue', [dueRef(old), d], `تعديل استحقاق رقم ${old.id}: ` + aboutDue(old.plan, d)),
@@ -887,6 +891,14 @@ const Ops = {
     for (const t of b.tx) if (ids.has(t.due)) b.txSheet.set(t.row, 'I', '');
     for (const d of keep) b.dueSheet.set(d.row, 'E', VOID);
     b.drop(b.dueSheet, b.dues, gone.filter(d => !keep.has(d)).map(d => d.row), DUE_COLS);
+  },
+  /* حذف كل استحقاقات الجدولة وتوليدها من القاعدة. الحركة المربوطة بتتنقل للاستحقاق الجديد لنفس اليوم لو موجود */
+  regenDues: (b, sch) => {
+    const s = freshSch(b, sch), own = b.dues.filter(d => d.sch === s.id), was = new Map(own.map(d => [d.id, d.date])), ids = new Map();
+    for (const x of datesOf(s)) ids.set(x, b.addDue(s, x).id);
+    for (const t of b.tx) if (was.has(t.due)) b.txSheet.set(t.row, 'I', ids.get(was.get(t.due)) ?? '');
+    b.drop(b.dueSheet, b.dues, own.map(d => d.row), DUE_COLS);
+    return ids.size;
   },
   postAll: b => (b.sch.reduce((n, s) => n + b.post(s), 0)),
   join(b, list, due) {
@@ -1187,10 +1199,10 @@ async function run(errBox, job, done) {
   try { await job(); refreshAll(); toast(typeof done === 'function' ? done() : done); return true; }
   catch (e) { if (!(e instanceof UserError)) console.error(e); errBox.textContent = e instanceof UserError ? e.message : 'حصل خطأ غير متوقع ولم يتم الحفظ. حاول تاني.'; return false; }
 }
-function confirmDelete(title, text, job) {
+function confirmDelete(title, text, job, after, btn = 'حذف', done = 'تم الحذف') {
   const err = h('div', { class: 'err', role: 'alert' });
-  const d = modal(title, [h('div', {}, text), err], [h('button', { class: 'danger' }, 'حذف'), cancelBtn()],
-    async () => { if (await run(err, job, 'تم الحذف')) d.close(); });
+  const d = modal(title, [h('div', {}, text), err], [h('button', { class: 'danger' }, btn), cancelBtn()],
+    async () => { if (await run(err, job, done)) { d.close(); after?.(); } });
 }
 const field = (label, input, err) => h('div', { class: 'field' }, h(input.id ? 'label' : 'span', input.id ? { for: input.id } : {}, label), input.box || input, err);
 const errBox = () => h('div', { class: 'err', role: 'alert' });
@@ -1395,14 +1407,27 @@ function schForm(mode, old, tx, over) {
 
 function openSch(id) {
   const s = Store.sch.find(x => x.id === id); if (!s) return;
-  const rows = s.dues.map(d => h('tr', {}, h('td', {}, refBtn(d.id, () => openDue(d.id))), h('td', {}, dt(d.date)), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)),
+  const on = new Set(), again = () => { dlg.close(); openSch(id); }, to = fn => () => { dlg.close(); fn(); };
+  const tick = (label, fn) => h('input', { type: 'checkbox', 'aria-label': label, onchange: e => { fn(e.target.checked); mark(); } });
+  const all = tick('تحديد كل الاستحقاقات', v => { for (const d of s.dues) v ? on.add(d) : on.delete(d); });
+  const del = h('button', { type: 'button', onclick: () => deleteDues([...on], again) }, 'حذف');
+  const mark = () => {
+    all.checked = on.size > 0 && on.size === s.dues.length; all.indeterminate = on.size > 0 && on.size < s.dues.length; all.disabled = !s.dues.length;
+    del.disabled = !on.size; del.lastChild.data = on.size ? `حذف المحدد (${on.size})` : 'حذف';
+    rows.forEach((tr, i) => { const v = on.has(s.dues[i]); tr.classList.toggle('on', v); tr.querySelector('input').checked = v; });
+  };
+  const rows = s.dues.map(d => h('tr', { onclick: e => { if (!e.target.closest('button,input')) tr1(d); } }, h('td', {}, tick(`تحديد استحقاق ${d.id}`, v => v ? on.add(d) : on.delete(d))), h('td', {}, refBtn(d.id, () => openDue(d.id))), h('td', {}, dt(d.date)), h('td', {}, num(d.amount)), h('td', {}, num(d.paid)),
     h('td', {}, d.txs.length ? d.txs.flatMap(t => refBtn(t.id, () => txForm('view', t))) : '-'), h('td', {}, stBadge(statusOf(d))),
-    h('td', {}, h('button', { type: 'button', 'aria-label': `تعديل استحقاق رقم ${d.id}`, onclick: e => { e.target.closest('dialog').close(); dueForm(d, () => openSch(id)); } }, 'تعديل'))));
-  const box = h('div', { class: 'box' }, table(['رقم الاستحقاق', 'التاريخ', 'القيمة', 'المربوط', 'الحركات المالية', 'الحالة', ''], rows));
-  wide(modal(`عرض جدولة رقم ${s.id}`, [
+    h('td', {}, h('span', { class: 'acts2' }, h('button', { type: 'button', 'aria-label': `تعديل استحقاق رقم ${d.id}`, onclick: to(() => dueForm(d, () => openSch(id))) }, 'تعديل'),
+      h('button', { type: 'button', 'aria-label': `حذف استحقاق رقم ${d.id}`, onclick: () => deleteDues([d], again) }, 'حذف')))));
+  const tr1 = d => { on.has(d) ? on.delete(d) : on.add(d); mark(); };
+  const box = h('div', { class: 'box' }, table(['', 'رقم الاستحقاق', 'التاريخ', 'القيمة', 'المربوط', 'الحركات المالية', 'الحالة', ''], rows));
+  const dlg = wide(modal(`عرض جدولة رقم ${s.id}`, [
     facts([['البيان', s.note], ['النوع', h('span', { class: s.type === IN ? 'in' : 'out' }, s.type)], ['البند', s.item], ['القيمة المتكررة (ريال)', num(s.amount)], ['التكرار', s.rule],
       ['البداية', dt(s.start)], ['النهاية', s.end ? dt(s.end) : 'بدون نهاية'], ['وقت التسجيل', dt(s.rec)]]),
-    h('div', {}, h('b', {}, `الاستحقاقات (${s.dues.length})`)), s.dues.length ? box : h('div', { class: 'hint' }, 'مفيش استحقاقات لحد سنة قادمة.')], viewBtns(() => schForm('edit', s))));
+    h('div', { class: 'bar duebar' }, h('b', {}, `الاستحقاقات (${s.dues.length})`), h('label', {}, all, 'تحديد الكل'),
+      h('button', { type: 'button', onclick: to(() => dueForm(null, () => openSch(id), s)) }, 'إضافة'), del, h('button', { type: 'button', onclick: () => regenDues(s, again) }, 'إعادة توليد')), s.dues.length ? box : h('div', { class: 'hint' }, 'مفيش استحقاقات لحد سنة قادمة.')], viewBtns(() => schForm('edit', s))));
+  mark();
   const at = s.dues.findIndex(d => !['done', 'over'].includes(statusOf(d)));
   if (at > 0) box.scrollTop = rows[at].offsetTop - 80;
 }
@@ -1423,19 +1448,35 @@ function openDue(id) {
 }
 
 /* إضافة استحقاق يدوي لجدولة موجودة، أو تعديل ميعاد وقيمة استحقاق */
-// back: الرجوع للنافذة اللي اتفتح منها التعديل
-function dueForm(old, back) {
+/* رسالة تأكيد حذف استحقاق أو أكتر */
+function deleteDues(list, after) {
+  const d = list[0], n = list.reduce((x, y) => x + y.txs.length, 0), ids = list.map(x => x.id).sort((a, b) => a - b), more = ids.length - 30;
+  confirmDelete(list.length === 1 ? 'حذف استحقاق' : 'حذف الاستحقاقات المحددة', [...(list.length === 1 ? [`هتحذف الاستحقاق رقم ${d.id} (${d.note}) يوم `, dt(d.date), ' بقيمة ', num(d.amount), ' ريال.']
+    : [`عدد الاستحقاقات اللي هتتحذف: ${list.length}، بقيمة `, num(total(list)), ' ريال.', h('br'), `أرقام الاستحقاقات: ${ids.slice(0, 30).join('، ')}${more > 0 ? ` و${more} غيرها` : ''}`]), h('br'),
+    n ? `الحركات المالية المربوطة (${n}) هتفضل موجودة، بس هتبقى غير مجدولة.` : 'مفيش حركات مالية مربوطة.', h('br'), 'الجدولة نفسها هتفضل شغالة، والمواعيد المحذوفة مش هتترحل تاني.'], () => Actions.deleteDue(list), after);
+}
+/* رسالة تأكيد إعادة التوليد، وبتقول إيه اللي هيتغير بالأرقام */
+function regenDues(s, after) {
+  const want = new Set(datesOf(s)), txs = s.dues.flatMap(d => d.txs), lost = s.dues.filter(d => !want.has(d.date)).reduce((n, d) => n + d.txs.length, 0);
+  confirmDelete('إعادة توليد الاستحقاقات', [`هيتحذف كل استحقاقات الجدولة رقم ${s.id} (${s.note}) وعددها ${s.dues.length}، وهيتولد ${want.size} استحقاق جديد حسب القاعدة: ${s.rule}، بقيمة `, num(s.amount), ' ريال.', h('br'),
+    'أي استحقاق ضفته أو عدلته أو حذفته بإيدك هيرجع حسب القاعدة.', h('br'),
+    !txs.length ? 'مفيش حركات مالية مربوطة.' : `الحركات المالية المربوطة (${txs.length}) هتفضل موجودة. ` + (txs.length - lost ? `${txs.length - lost} منها هتتربط بالاستحقاق الجديد لنفس اليوم. ` : '') + (lost ? `${lost} منها هتبقى غير مجدولة لأن يوم استحقاقها مش من القاعدة.` : ''),
+    h('br'), h('b', {}, 'مفيش رجوع بعد التنفيذ.')], () => Actions.regenDues(s), after, 'إعادة توليد', () => `تم توليد ${want.size} استحقاق`);
+}
+
+// sch: إضافة لجدولة معينة. back: الرجوع للنافذة اللي اتفتح منها التعديل
+function dueForm(old, back, sch) {
   const e = { plan: errBox(), date: errBox(), amount: errBox(), all: errBox() }, plans = [...Store.sch].sort((a, b) => b.id - a.id);
   const date = makeDateInput(old ? old.date : today(), 'd-date'), amount = h('input', { type: 'text', id: 'd-amount', class: 'ltr', inputmode: 'decimal', autocomplete: 'off' });
-  let touched = !!old; amount.value = old ? old.amount : ''; amount.addEventListener('input', () => { touched = true; });
+  let touched = !!old; amount.value = old ? old.amount : sch ? sch.amount : ''; amount.addEventListener('input', () => { touched = true; });
   const chosen = () => plans.find(s => planName(s) === plan.value);
-  const plan = old ? null : makeCombo('d-plan', false, { none: 'مفيش جدولة لسه. ضيف جدولة الأول', onchange: () => { if (!touched) amount.value = chosen()?.amount ?? ''; } });
+  const own = old ? old.plan : sch, plan = own ? null : makeCombo('d-plan', false, { none: 'مفيش جدولة لسه. ضيف جدولة الأول', onchange: () => { if (!touched) amount.value = chosen()?.amount ?? ''; } });
   const d = modal(old ? `تعديل استحقاق رقم ${old.id}` : 'إضافة استحقاق', [
-    old ? facts([['رقم الجدولة', String(old.sch)], ['البيان', old.note], ['النوع', h('span', { class: old.type === IN ? 'in' : 'out' }, old.type)], ['البند', old.item]]) : field('الجدولة', plan.input, e.plan),
+    own ? facts([['رقم الجدولة', String(own.id)], ['البيان', own.note], ['النوع', h('span', { class: own.type === IN ? 'in' : 'out' }, own.type)], ['البند', own.item]]) : field('الجدولة', plan.input, e.plan),
     h('div', { class: 'pair' }, h('div', { class: 'field' }, h('label', { for: 'd-date' }, 'تاريخ الاستحقاق'), date, e.date), field('القيمة (ريال)', amount, e.amount)),
     old && old.txs.length && h('div', { class: 'hint' }, `الاستحقاق مربوط بحركات (${old.txs.length}). الربط هيفضل زي ما هو، والحالة هتتحسب بالقيمة الجديدة.`), e.all].filter(Boolean),
     [h('button', { class: 'main' }, 'حفظ'), h('button', { type: 'button', onclick: () => { d.close(); back?.(); } }, 'إلغاء')], async () => {
-      const n = { date: date.value, amount: parseAmount(amount.value) }, s = old ? old.plan : chosen();
+      const n = { date: date.value, amount: parseAmount(amount.value) }, s = own || chosen();
       if (plan) e.plan.textContent = s ? '' : plans.length ? 'اختار الجدولة من القائمة' : 'مفيش جدولة لسه. ضيف جدولة الأول من شاشة الجدولة';
       e.date.textContent = n.date ? '' : 'اكتب تاريخ صحيح من سنة 2020 أو بعدها، مثال: 15/4/2026';
       e.amount.textContent = n.amount !== null ? '' : 'اكتب قيمة صحيحة، صفر أو أكبر';
@@ -1609,12 +1650,7 @@ const Screens = {
       { key: 'sch', label: 'رقم الجدولة', type: 'ref', w: 125, open: id => openSch(id) }, { key: 'rec', label: 'وقت التسجيل', type: 'stamp', w: 155, m: 'hide' }],
     totals: l => [`${l.length} استحقاق | القيمة `, num(total(l)), ' | المتبقي ', num(Math.round(l.reduce((n, d) => n + d.left, 0) * 100) / 100)],
     onAdd: () => dueForm(), onView: d => openDue(d.id), onEdit: d => dueForm(d),
-    onDelete: list => {
-      const d = list[0], n = list.reduce((x, y) => x + y.txs.length, 0), ids = list.map(x => x.id).sort((a, b) => a - b), more = ids.length - 30;
-      confirmDelete(list.length === 1 ? 'حذف استحقاق' : 'حذف الاستحقاقات المحددة', [...(list.length === 1 ? [`هتحذف الاستحقاق رقم ${d.id} (${d.note}) يوم `, dt(d.date), ' بقيمة ', num(d.amount), ' ريال.']
-        : [`عدد الاستحقاقات اللي هتتحذف: ${list.length}، بقيمة `, num(total(list)), ' ريال.', h('br'), `أرقام الاستحقاقات: ${ids.slice(0, 30).join('، ')}${more > 0 ? ` و${more} غيرها` : ''}`]), h('br'),
-        n ? `الحركات المالية المربوطة (${n}) هتفضل موجودة، بس هتبقى غير مجدولة.` : 'مفيش حركات مالية مربوطة.', h('br'), 'الجدولة نفسها هتفضل شغالة، والمواعيد المحذوفة مش هتترحل تاني.'], () => Actions.deleteDue(list));
-    }
+    onDelete: list => deleteDues(list)
   }) },
   report: { label: 'التقرير', report: makeReport() },
   items: { label: 'البنود', grid: new Grid({
