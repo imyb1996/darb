@@ -380,7 +380,7 @@ function parseAmount(text) {
   const s = latin(text).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
   if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
   const n = Math.round(+s * 100) / 100;
-  return n > 0 ? n : null;
+  return n;
 }
 
 /* ================= قواعد التكرار =================
@@ -516,7 +516,7 @@ class Book {
     // صفوف اتكتبت في الشيت بدون رقم: بتاخد رقم تلقائي ويتسجل مع أول حفظ
     const number = (list, sheet) => { let n = list.reduce((m, t) => Math.max(m, +t.id || 0), 0); for (const t of list) if (t.id === '') sheet.set(t.row, 'A', t.id = ++n); return n + 1; };
     const itemCheck = (t, at) => {
-      if (typeof t.amount !== 'number' || !(t.amount > 0)) bad.push(at + 'القيمة لازم تكون رقم أكبر من صفر');
+      if (typeof t.amount !== 'number' || !(t.amount >= 0)) bad.push(at + 'القيمة لازم تكون رقم، صفر أو أكبر');
       const it = names.get(t.item);
       if (!it) bad.push(at + (t.item ? `البند "${t.item}" غير موجود في شيت البنود` : 'البند ناقص'));
       else if (it.type !== t.type) bad.push(at + `النوع لا يطابق نوع البند "${t.item}"`);
@@ -541,7 +541,7 @@ class Book {
       idCheck(dueIds, d.id, at, 'رقم الاستحقاق');
       if (!schBy.has(d.sch)) bad.push(at + `رقم الجدولة ${d.sch || '(فارغ)'} غير موجود في شيت الجدولة`);
       if (!d.date) bad.push(at + 'التاريخ ناقص أو غير صحيح');
-      if (typeof d.amount !== 'number' || !(d.amount > 0)) bad.push(at + 'القيمة لازم تكون رقم أكبر من صفر');
+      if (typeof d.amount !== 'number' || !(d.amount >= 0)) bad.push(at + 'القيمة لازم تكون رقم، صفر أو أكبر');
       return d;
     });
     this.nextDue = number(this.dues, U);
@@ -672,6 +672,7 @@ const Store = {
     } catch (e) { if (epoch !== this.epoch) throw new Stale(); console.warn(e); throw new NetError('تعذر الاتصال بجوجل شيت. راجع الإنترنت، وتأكد إن رابط الربط صحيح.'); }
     if (epoch !== this.epoch) throw new Stale();
     let a; try { a = JSON.parse(text); } catch { throw new NetError('الرابط رد بصفحة مش مفهومة. تأكد إن السكريبت منشور كـ Web app، وإن Who has access على Anyone.'); }
+    if (!a.ok && /data validation|التحقق من صحة/i.test(a.error)) throw new UserError('جوجل شيت رفض قيمة بسبب قاعدة التحقق من البيانات على العمود. لو سجلت مبلغ صفر، شغل الدالة allowZero مرة واحدة في السكريبت. التعديلات محفوظة على الجهاز.', [a.error]);
     if (!a.ok && a.code !== 'changed') throw new UserError(a.error || 'السكريبت رد بخطأ غير معروف.');
     a.start = start; return a;
   },
@@ -1203,9 +1204,9 @@ function txForm(mode, t, due) {
       for (const [k, i] of [['msg', msg], ['doc', doc]]) n[k] = i.value.trim() && (parseLink(i.value) || (i.value.trim() === t[k] ? t[k] : null));
       e.date.textContent = n.date ? '' : 'اكتب تاريخ صحيح من سنة 2020 أو بعدها، مثال: 15/4/2026';
       e.item.textContent = n.item ? '' : item.input.value.trim() ? 'اختار بند من القائمة' : 'اختار البند';
-      e.amount.textContent = n.amount ? '' : 'اكتب مبلغ أكبر من صفر';
+      e.amount.textContent = n.amount !== null ? '' : 'اكتب مبلغ صحيح، صفر أو أكبر';
       for (const k of ['msg', 'doc']) e[k].textContent = n[k] === null ? 'اكتب رابط كامل يبدأ بـ https://' : '';
-      const bad = !n.date ? date.querySelector('input') : !n.item ? item : !n.amount ? amount : n.msg === null ? msg : n.doc === null ? doc : null;
+      const bad = !n.date ? date.querySelector('input') : !n.item ? item : n.amount === null ? amount : n.msg === null ? msg : n.doc === null ? doc : null;
       if (bad) return bad.focus();
       if (!await run(e.all, () => mode === 'add' ? Actions.addTx(n, due) : Actions.editTx(old, n), 'تم الحفظ')) return;
       const g = Screens.tx.grid;
@@ -1338,10 +1339,10 @@ function schForm(mode, old, tx) {
     [h('button', { class: 'main' }, 'حفظ'), cancelBtn()], async () => {
       const v = rule.read(), n = { note: note.value.trim(), type: type.value, item: item.value, amount: parseAmount(amount.value), freq: freq.value, days: v.days, start: start.value, end: end.value };
       const badEnd = !n.end && end.querySelector('input').value.trim();
-      e.note.textContent = n.note ? '' : 'اكتب بيان الجدولة'; e.item.textContent = n.item ? '' : 'اختار البند من القائمة'; e.amount.textContent = n.amount ? '' : 'اكتب قيمة أكبر من صفر';
+      e.note.textContent = n.note ? '' : 'اكتب بيان الجدولة'; e.item.textContent = n.item ? '' : 'اختار البند من القائمة'; e.amount.textContent = n.amount !== null ? '' : 'اكتب قيمة صحيحة، صفر أو أكبر';
       e.days.textContent = v.err || ''; e.start.textContent = n.start ? '' : 'اكتب تاريخ بداية صحيح، مثال: 15/4/2026';
       e.end.textContent = badEnd ? 'التاريخ غير صحيح' : n.end && n.start && n.end < n.start ? 'تاريخ النهاية لازم يكون بعد البداية' : '';
-      const bad = !n.note ? note : !n.item ? item : !n.amount ? amount : v.err ? v.el || slot.querySelector('input') : !n.start ? start.querySelector('input') : e.end.textContent ? end.querySelector('input') : null;
+      const bad = !n.note ? note : !n.item ? item : n.amount === null ? amount : v.err ? v.el || slot.querySelector('input') : !n.start ? start.querySelector('input') : e.end.textContent ? end.querySelector('input') : null;
       if (bad) return bad.focus();
       if (tx && !datesOf(n).length) { e.all.textContent = 'مفيش استحقاق ممكن الحركة تتربط بيه. راجع أيام التكرار والتواريخ.'; return; }
       let id;

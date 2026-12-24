@@ -29,6 +29,17 @@ function newKey() {
   setup();
 }
 
+/* شغلها مرة واحدة: بتخلي قاعدة أعمدة المبلغ في الشيت تقبل الصفر. البيانات نفسها ما بتتغيرش */
+function allowZero() {
+  var file = SpreadsheetApp.getActiveSpreadsheet(), n = 0;
+  var rule = SpreadsheetApp.newDataValidation().requireNumberGreaterThanOrEqualTo(0).setAllowInvalid(false).setHelpText('المبلغ رقم، صفر أو أكبر').build();
+  [['الحركات', 5], ['الجدولة', 5], ['استحقاقات الجدولة', 4]].forEach(function (x) {
+    var s = file.getSheetByName(x[0]), r = s.getRange(2, x[1], s.getMaxRows() - 1, 1);
+    r.setDataValidations(r.getDataValidations().map(function (v) { if (v[0]) n++; return [v[0] ? rule : null]; }));
+  });
+  console.log('تم. عدد الخلايا اللي اتعدلت: ' + n);
+}
+
 function makeKey_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
 
 function doGet() { return reply_({ ok: false, code: 'post', error: 'سكريبت درب شغال. افتح التطبيق نفسه وحط الرابط ده فيه.' }); }
